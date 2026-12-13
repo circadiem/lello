@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Share2, Check, BookOpen, Star, StickyNote, Gift, ChevronRight, Clock } from 'lucide-react';
+import { Share2, Check, BookOpen, Star, StickyNote, Gift, ChevronRight, Clock, Film } from 'lucide-react';
 import { getLastName, dueInDays } from '@/lib/helpers';
 import { OCCASIONS } from '@/lib/constants';
-import type { Book } from '@/lib/types';
+import { findSeedAdaptations, isSameBookTitle } from '@/lib/adaptations-seed';
+import type { Adaptation, Book } from '@/lib/types';
 
 interface LibraryViewProps {
   library: Book[];
+  adaptations?: Adaptation[];
   uniqueShelves: string[];
   userId: string;
   onSelectBook: (item: any) => void;
@@ -28,7 +30,7 @@ function DueChip({ due }: { due: string }) {
     );
 }
 
-export default function LibraryView({ library, uniqueShelves, userId, onSelectBook, onUpdateOccasion, focusFilter }: LibraryViewProps) {
+export default function LibraryView({ library, adaptations = [], uniqueShelves, userId, onSelectBook, onUpdateOccasion, focusFilter }: LibraryViewProps) {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('owned');
     const [copied, setCopied] = useState(false);
@@ -45,10 +47,16 @@ export default function LibraryView({ library, uniqueShelves, userId, onSelectBo
         setTimeout(() => setCopied(false), 2000);
     };
 
+    const getBookAdaptations = (book: Book) =>
+        adaptations.filter(
+            (a) => a.library_id === book.id || isSameBookTitle(a.book_title, book.title)
+        );
+
     const filters = [
         { id: 'owned', label: 'Library' },
         { id: 'wishlist', label: 'Wish List' },
         { id: 'borrowed', label: 'Borrowed' },
+        { id: 'has-adaptation', label: 'Has adaptation' },
         ...uniqueShelves.map(s => ({ id: s, label: s }))
     ];
 
@@ -63,6 +71,7 @@ export default function LibraryView({ library, uniqueShelves, userId, onSelectBo
         if (filter === 'owned') matchesFilter = book.ownership_status === 'owned' || (!book.ownership_status && !book.in_wishlist);
         else if (filter === 'borrowed') matchesFilter = book.ownership_status === 'borrowed';
         else if (filter === 'wishlist') matchesFilter = book.in_wishlist === true;
+        else if (filter === 'has-adaptation') matchesFilter = getBookAdaptations(book).length > 0;
         else matchesFilter = book.shelves?.includes(filter) || false;
 
         return matchesSearch && matchesFilter;
@@ -113,6 +122,41 @@ export default function LibraryView({ library, uniqueShelves, userId, onSelectBo
             <input type="text" placeholder="Search..." className="w-full bg-white border border-slate-200 rounded-2xl pl-4 pr-4 py-4 mb-4" value={search} onChange={(e) => setSearch(e.target.value)} />
 
             <div className="space-y-8">
+                {filter === 'has-adaptation' && sortedKeys.length === 0 && (
+                    <div className="bg-white rounded-[2rem] border border-slate-100 p-6 text-center space-y-4">
+                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                            <Film size={22} />
+                        </div>
+                        <div>
+                            <p className="font-bold text-slate-900 text-sm">No tracked adaptations yet</p>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Open any book to add a movie, TV show, or short film from the starter catalog or your own list.
+                            </p>
+                        </div>
+                        {(() => {
+                            const catalogMatches = library.filter((b) => findSeedAdaptations(b.title).length > 0);
+                            if (catalogMatches.length === 0) return null;
+                            return (
+                                <div className="pt-2 border-t border-slate-100">
+                                    <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                                        Books in your library with starter catalog matches
+                                    </p>
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        {catalogMatches.slice(0, 6).map((book) => (
+                                            <button
+                                                key={book.id}
+                                                onClick={() => onSelectBook({ ...book, cover: book.cover_url || undefined, ownershipStatus: book.ownership_status, shelves: book.shelves, inWishlist: book.in_wishlist, rating: book.rating, memo: book.memo || undefined })}
+                                                className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors"
+                                            >
+                                                {book.title}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+                    </div>
+                )}
                 {sortedKeys.map(letter => (
                     <div key={letter}>
                         <h2 className="text-sm font-extrabold text-slate-400 mb-4 px-2 sticky top-20">{letter}</h2>
@@ -147,6 +191,19 @@ export default function LibraryView({ library, uniqueShelves, userId, onSelectBo
                                             )}
                                             {filter === 'all' && book.ownership_status === 'borrowed' && (<div className="px-1.5 py-0.5 bg-indigo-100 rounded-md"><StickyNote size={10} className="text-indigo-600" /></div>)}
                                             {(filter === 'all' || filter === 'wishlist') && book.in_wishlist && (<div className="px-1.5 py-0.5 bg-orange-100 rounded-md"><Gift size={10} className="text-orange-600" /></div>)}
+                                            {(() => {
+                                                const bookAdaptations = getBookAdaptations(book);
+                                                if (bookAdaptations.length === 0) return null;
+                                                const hasWatched = bookAdaptations.some((a) => a.status === 'watched');
+                                                return (
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded-md flex items-center shrink-0 ${hasWatched ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-600'}`}
+                                                        title={hasWatched ? 'Watched adaptation' : 'Has adaptation'}
+                                                    >
+                                                        <Film size={10} />
+                                                    </span>
+                                                );
+                                            })()}
                                             {book.ownership_status === 'borrowed' && book.due_date && <DueChip due={book.due_date} />}
                                         </div>
                                         <p className="text-xs text-slate-500 font-medium truncate">{book.author}</p>

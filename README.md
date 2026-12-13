@@ -8,6 +8,7 @@ A mobile-first PWA family reading tracker for logging picture books and chapter 
 - **Fast Book Entry**: Search via Google Books or scan ISBN barcodes directly from the camera.
 - **Reading Log & Chapter Books**: Log quick picture-book reads, track multi-day chapter books from start to finish, and record who read to whom (`Read to`, `Together`, or `Solo`).
 - **Reading Memories**: Attach a photo and memorable quote to any read and browse them in the Activity feed.
+- **Read Then Watch (Adaptations & Kid Quizzes)**: Track film, TV, and animated short adaptations for any book with a bundled 43-title curated starter catalog (no extra API keys), filter the library by books with adaptations, and run encouraging, parent-guided story quizzes after finishing a book or watching an adaptation.
 - **Goals, Streaks & Milestones**: Per-reader daily and weekly reading goals, current/longest streaks, milestone badges, weekly chart, and a Year in Books recap.
 - **Multi-Reader & Second-Parent Households**: Switch between child profiles and a PIN-protected Parent's Corner, and invite a second parent to co-manage the same household via a 6-character invite code.
 - **Public Wish-List Registry**: Share a `/registry/[userId]` link where family and friends can filter by occasion and claim gift books.
@@ -55,6 +56,7 @@ Create a new project in [Supabase](https://supabase.com), then open **SQL Editor
 3. `04_occasions.sql` *(Note: `03` is intentionally absent — `04_occasions.sql` is standalone-safe and includes the `isbn` column.)*
 4. `05_memories_readmode_duedates.sql`
 5. `06_households.sql`
+6. `07_read_then_watch.sql`
 
 All migrations are idempotent and safe to re-run.
 
@@ -105,7 +107,7 @@ Lello deploys cleanly to [Vercel](https://vercel.com):
 
 ## Privacy & Security Notes
 
-- **Household-scoped RLS**: Application tables (`profiles`, `library`, `reading_logs`, and household membership) are protected by Supabase Row-Level Security so each household only accesses its own records.
+- **Household-scoped RLS**: Application tables (`profiles`, `library`, `reading_logs`, `adaptations`, `quizzes`, `quiz_attempts`, and household membership) are protected by Supabase Row-Level Security so each household only accesses its own records.
 - **Public registry RPCs**: Anonymous visitors cannot query tables directly; `/registry/[userId]` calls `SECURITY DEFINER` RPCs (`get_registry`, `claim_gift`) that expose only unpurchased wish-list items and reader display names.
 - **Parent PIN**: The parent-mode PIN is a convenience gate stored as a salted SHA-256 hash in `localStorage` on the local device; actual account protection comes from Supabase Auth and RLS.
 - **Memory photos bucket**: Migration `05_memories_readmode_duedates.sql` configures the `memories` Supabase Storage bucket as **public-read** (uploads and deletes are owner-only). Anyone with a direct photo URL can view that image.
