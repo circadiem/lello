@@ -4,6 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { X, BookOpen, Trash2, Clock, StickyNote, Calendar, Star, Library, Plus, Gift, Tag, BookMarked, Camera } from 'lucide-react';
 import { daysBetween } from '@/lib/helpers';
 import { READ_MODES } from '@/lib/constants';
+import type { Adaptation, AdaptationStatus } from '@/lib/types';
+import type { SeedSuggestion } from '@/lib/adaptations-seed';
+import AdaptationSection from '@/components/AdaptationSection';
 
 // ISO <-> yyyy-MM-dd for <input type="date">, anchoring rebuilt timestamps at
 // local noon so a date edit never shifts across a timezone boundary.
@@ -74,6 +77,14 @@ interface BookDetailModalProps {
   onFinishReading?: (logId: string | number, finishIso: string, readMode?: string) => void;
   onCancelReading?: (logId: string | number) => void;
   onAddMemory?: (logId: string | number, memory: { quote?: string; file?: File | null }) => void;
+  adaptations?: Adaptation[];
+  quizAttemptCount?: number;
+  onAddAdaptation?: () => void;
+  onEditAdaptation?: (adaptation: Adaptation) => void;
+  onDeleteAdaptation?: (adaptation: Adaptation) => void;
+  onUpdateAdaptationStatus?: (id: string, status: AdaptationStatus) => void;
+  onQuickAddAdaptation?: (suggestion: SeedSuggestion) => void;
+  onOpenQuiz?: (adaptationId?: string | null) => void;
 }
 
 export default function BookDetailModal({
@@ -81,7 +92,15 @@ export default function BookDetailModal({
     onUpdateStatus, onUpdateDueDate, onUpdateWishlist, onUpdateRating, onUpdateMemo, onUpdateShelves,
     onUpdateLogDate, allShelves = [],
     activeReader, activeReading, onStartReading, onUpdateStartDate, onFinishReading, onCancelReading,
-    onAddMemory
+    onAddMemory,
+    adaptations = [],
+    quizAttemptCount = 0,
+    onAddAdaptation,
+    onEditAdaptation,
+    onDeleteAdaptation,
+    onUpdateAdaptationStatus,
+    onQuickAddAdaptation,
+    onOpenQuiz,
 }: BookDetailModalProps) {
 
     const [memo, setMemo] = useState(book?.memo || '');
@@ -470,6 +489,21 @@ export default function BookDetailModal({
                                 </div>
                             )}
                         </div>
+
+                        {/* Read Then Watch: adaptations + kid quiz */}
+                        {onAddAdaptation && onEditAdaptation && onDeleteAdaptation && onUpdateAdaptationStatus && onQuickAddAdaptation && onOpenQuiz && (
+                            <AdaptationSection
+                                bookTitle={book.title}
+                                adaptations={adaptations}
+                                quizAttemptCount={quizAttemptCount}
+                                onAddAdaptation={onAddAdaptation}
+                                onEditAdaptation={onEditAdaptation}
+                                onDeleteAdaptation={onDeleteAdaptation}
+                                onUpdateStatus={onUpdateAdaptationStatus}
+                                onQuickAddSuggestion={onQuickAddAdaptation}
+                                onOpenQuiz={onOpenQuiz}
+                            />
+                        )}
 
                         {/* History */}
                         <div>

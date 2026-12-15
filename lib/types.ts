@@ -54,3 +54,61 @@ export interface DisplayItem {
   due_date?: string | null;
   dailyCount?: number;
 }
+
+// --- Read Then Watch (adaptations + parent-guided kid quizzes) ---
+
+export type AdaptationMediaType = 'film' | 'tv' | 'short' | 'other';
+export type AdaptationStatus = 'want' | 'watched' | 'skipped';
+
+export interface Adaptation {
+  id: string;
+  user_id: string;
+  household_id?: string | null;
+  book_title: string;
+  book_author?: string | null;
+  library_id?: string | null;
+  title: string;
+  media_type: AdaptationMediaType;
+  release_year?: number | null;
+  platform?: string | null;
+  status: AdaptationStatus;
+  watched_at?: string | null;
+  rating: number;
+  notes?: string | null;
+  created_at?: string;
+}
+
+export interface QuizQuestion {
+  prompt: string;
+  choices?: string[];
+  answer?: string;
+}
+
+export interface Quiz {
+  id: string;
+  user_id: string;
+  household_id?: string | null;
+  book_title: string;
+  adaptation_id?: string | null;
+  reading_log_id?: string | null;
+  reader_name?: string | null;
+  questions: QuizQuestion[];
+  created_at?: string;
+}
+
+export interface QuizAnswerEntry {
+  prompt: string;
+  response: string;
+}
+
+export interface QuizAttempt {
+  id: string;
+  user_id: string;
+  household_id?: string | null;
+  quiz_id: string;
+  reader_name: string;
+  answers: QuizAnswerEntry[];
+  score?: number | null;
+  total?: number | null;
+  completed_at?: string;
+}

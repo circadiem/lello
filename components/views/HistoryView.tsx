@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen, Plus, Film, MessageCircleHeart, ChevronDown, ChevronUp } from 'lucide-react';
 import ReadingChart from '@/components/ReadingChart';
 import StreakCard from '@/components/StreakCard';
 import { READ_MODES } from '@/lib/constants';
+import { isSameBookTitle } from '@/lib/adaptations-seed';
+import type { Adaptation, Quiz, QuizAttempt } from '@/lib/types';
 
 interface HistoryViewProps {
   stats: { dailyCount: number; weeklyCount: number; goals: { daily: number; weekly: number }; readerLog: any[] };
@@ -12,6 +14,9 @@ interface HistoryViewProps {
   streak: { current: number; longest: number };
   activeReader: string;
   groupedHistory: { today: any[]; yesterday: any[]; week: any[]; older: any[] };
+  adaptations?: Adaptation[];
+  quizzes?: Quiz[];
+  quizAttempts?: QuizAttempt[];
   onSelectBook: (item: any) => void;
   onQuickAdd: (e: React.MouseEvent, item: any) => void;
   onOpenGoal: (type: 'daily' | 'weekly') => void;
@@ -19,15 +24,32 @@ interface HistoryViewProps {
 
 export default function HistoryView({
   stats, chartData, streak, activeReader, groupedHistory,
+  adaptations = [], quizzes = [], quizAttempts = [],
   onSelectBook, onQuickAdd, onOpenGoal,
 }: HistoryViewProps) {
     const isDailyGoalMet = stats.dailyCount >= stats.goals.daily;
     const isWeeklyGoalMet = stats.weeklyCount >= stats.goals.weekly;
 
     const [feedFilter, setFeedFilter] = useState<'all' | 'memories'>('all');
+    const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
     const memories = stats.readerLog
         .filter((l: any) => l.photo_url || l.quote)
         .sort((a: any, b: any) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+
+    const hasWatchedAdaptation = (bookTitle: string) =>
+        adaptations.some(
+            (a) => a.status === 'watched' && isSameBookTitle(a.book_title, bookTitle)
+        );
+
+    const quizById = new Map(quizzes.map((q) => [q.id, q]));
+    const recentQuizAttempts = quizAttempts
+        .filter((attempt) => !activeReader || attempt.reader_name === activeReader)
+        .sort(
+            (a, b) =>
+                new Date(b.completed_at || 0).getTime() -
+                new Date(a.completed_at || 0).getTime()
+        )
+        .slice(0, 5);
 
     const renderBookList = (items: any[], title: string) => (
         <div className="mb-6">
@@ -40,10 +62,18 @@ export default function HistoryView({
                                 {item.cover ? <img src={item.cover} className="w-full h-full object-cover" /> : <BookOpen size={20} />}
                             </div>
                             <div className="flex-1 min-w-0 pr-2">
-                                <p className="font-bold text-slate-900 line-clamp-1">
-                                    {item.title}
+                                <p className="font-bold text-slate-900 line-clamp-1 flex items-center gap-1.5">
+                                    <span className="truncate">{item.title}</span>
                                     {item.read_mode && item.read_mode !== 'to_child' && (
-                                        <span className="ml-1">{READ_MODES.find(m => m.id === item.read_mode)?.emoji}</span>
+                                        <span className="shrink-0">{READ_MODES.find(m => m.id === item.read_mode)?.emoji}</span>
+                                    )}
+                                    {hasWatchedAdaptation(item.title) && (
+                                        <span
+                                            className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 shrink-0"
+                                            title="Watched screen adaptation"
+                                        >
+                                            <Film size={11} />
+                                        </span>
                                     )}
                                 </p>
                                 <p className="text-xs text-slate-500 font-medium line-clamp-1">{item.author}</p>
@@ -99,7 +129,55 @@ export default function HistoryView({
             {groupedHistory.today.length > 0 && renderBookList(groupedHistory.today, 'Today')}
             {groupedHistory.yesterday.length > 0 && renderBookList(groupedHistory.yesterday, 'Yesterday')}
             {groupedHistory.week.length > 0 && renderBookList(groupedHistory.week, 'Earlier This Week')}
-            {stats.readerLog.length === 0 && (<div className="text-center py-10 text-slate-400 text-sm font-medium">No reading activity yet. Start logging some books!</div>)}
+            {recentQuizAttempts.length > 0 && (
+                <div className="mb-6">
+                    <h3 className="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase mb-3 pl-2">Recent Quizzes</h3>
+                    <div className="space-y-3">
+                        {recentQuizAttempts.map((attempt) => {
+                            const quiz = quizById.get(attempt.quiz_id);
+                            const bookTitle = quiz?.book_title || 'Story Quiz';
+                            const answers = Array.isArray(attempt.answers) ? attempt.answers : [];
+                            const isExpanded = expandedAttemptId === attempt.id;
+                            return (
+                                <div key={attempt.id} className="bg-white p-4 rounded-[2rem] border border-slate-100 shadow-sm">
+                                    <button
+                                        type="button"
+                                        onClick={() => setExpandedAttemptId(isExpanded ? null : attempt.id)}
+                                        className="w-full flex items-center justify-between gap-3 text-left"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                                <MessageCircleHeart size={18} />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-slate-900 text-sm truncate">{bookTitle}</p>
+                                                <p className="text-xs text-slate-500 font-medium">
+                                                    {attempt.reader_name} · {answers.length} {answers.length === 1 ? 'question' : 'questions'}
+                                                    {attempt.completed_at ? ` · ${new Date(attempt.completed_at).toLocaleDateString()}` : ''}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span className="text-slate-400 shrink-0">
+                                            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                        </span>
+                                    </button>
+                                    {isExpanded && answers.length > 0 && (
+                                        <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                                            {answers.map((entry, idx) => (
+                                                <div key={idx} className="text-xs">
+                                                    <p className="font-bold text-slate-500">{entry.prompt}</p>
+                                                    <p className="text-slate-800 font-medium mt-0.5">&ldquo;{entry.response}&rdquo;</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+            {stats.readerLog.length === 0 && recentQuizAttempts.length === 0 && (<div className="text-center py-10 text-slate-400 text-sm font-medium">No reading activity yet. Start logging some books!</div>)}
             </>)}
         </div>
     );
