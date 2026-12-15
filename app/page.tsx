@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ScanBarcode, Plus, Check, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { ScanBarcode, Plus, Check, Loader2, Sparkles, Wand2, Film, HelpCircle, X } from 'lucide-react';
 import AddBookModal, { GoogleBook } from '@/components/AddBookModal';
 import BookDetailModal from '@/components/BookDetailModal';
+import AdaptationModal, { AdaptationFormInput } from '@/components/AdaptationModal';
+import QuizModal, { QuizSavePayload } from '@/components/QuizModal';
 import GoalAdjustmentModal from '@/components/GoalAdjustmentModal';
 import PinModal from '@/components/PinModal';
 import AddChildModal from '@/components/AddChildModal';
@@ -23,7 +25,8 @@ import { uploadMemoryPhoto } from '@/lib/uploadMemoryPhoto';
 const isPendingLogId = (id: string | number) => typeof id === 'string' && id.startsWith('temp');
 
 import { MILESTONES } from '@/lib/constants';
-import type { Tab, Book, ReadingLog, DisplayItem } from '@/lib/types';
+import type { Tab, Book, ReadingLog, DisplayItem, Adaptation, AdaptationStatus, Quiz, QuizAttempt } from '@/lib/types';
+import { isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
 import { getAvatarUrl } from '@/lib/helpers';
 import { useStats } from '@/hooks/useStats';
 
@@ -55,13 +58,33 @@ export default function Home() {
   const [readerAvatars, setReaderAvatars] = useState<Record<string, string>>({});
 
   const [library, setLibrary] = useState<Book[]>([]); 
-  const [logs, setLogs] = useState<ReadingLog[]>([]);       
+  const [logs, setLogs] = useState<ReadingLog[]>([]);
+  const [adaptations, setAdaptations] = useState<Adaptation[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
 
   // Modals
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isScannerOpen, setScannerOpen] = useState(false);
   const [scanQuery, setScanQuery] = useState('');
   const [selectedBook, setSelectedBook] = useState<DisplayItem | null>(null);
+  const [adaptationModalTarget, setAdaptationModalTarget] = useState<{
+    bookTitle: string;
+    bookAuthor?: string | null;
+    libraryId?: string | null;
+    editing?: Adaptation | null;
+  } | null>(null);
+  const [quizModalTarget, setQuizModalTarget] = useState<{
+    bookTitle: string;
+    adaptationId?: string | null;
+    readingLogId?: string | null;
+  } | null>(null);
+  const [finishPrompt, setFinishPrompt] = useState<{
+    bookTitle: string;
+    bookAuthor?: string | null;
+    libraryId?: string | null;
+    readingLogId?: string | null;
+  } | null>(null);
   const [isGoalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoalType, setEditingGoalType] = useState<'daily' | 'weekly'>('daily');
   const [isPinModalOpen, setPinModalOpen] = useState(false);
@@ -120,6 +143,15 @@ export default function Home() {
       if (libData) setLibrary(libData as Book[]);
       const { data: logData } = await supabase.from('reading_logs').select('*');
       if (logData) setLogs(logData as ReadingLog[]);
+      // Read Then Watch tables (migration 07) — tolerate missing tables on unmigrated installs.
+      const [adaptRes, quizRes, attemptRes] = await Promise.all([
+          supabase.from('adaptations').select('*').order('created_at', { ascending: false }),
+          supabase.from('quizzes').select('*').order('created_at', { ascending: false }),
+          supabase.from('quiz_attempts').select('*').order('completed_at', { ascending: false }),
+      ]);
+      if (adaptRes.data) setAdaptations(adaptRes.data as Adaptation[]);
+      if (quizRes.data) setQuizzes(quizRes.data as Quiz[]);
+      if (attemptRes.data) setQuizAttempts(attemptRes.data as QuizAttempt[]);
   };
 
   // FIX: Robust lookup for covers, handles exact matches and simple fuzzy logic
@@ -219,18 +251,23 @@ export default function Home() {
       setReaderGoals(newGoals);
       setReaderAvatars(newAvatars);
       setLogs(prev => prev.filter(l => l.reader_name !== name));
+      setQuizAttempts(prev => prev.filter(a => a.reader_name !== name));
       if (activeReader === name) setActiveReader(newReaders[0] || '');
       // Persist: shared family profile + cascade-delete this reader's logs.
       // The log delete is household-scoped by RLS (no user_id filter) so a
       // child's reads logged by either parent are all removed.
       if (profileId) await supabase.from('profiles').update({ readers: newReaders, goals: newGoals, avatars: newAvatars }).eq('id', profileId);
       await supabase.from('reading_logs').delete().eq('reader_name', name);
+      await supabase.from('quiz_attempts').delete().eq('reader_name', name);
   };
   const handleResetApp = async () => {
       if (!session) return;
       if (!confirm("WARNING: This permanently deletes your library, all reading history, and family profiles. This cannot be undone.")) return;
       const uid = session.user.id;
       // Wipe data, then the profile (so the next sign-in starts fresh at onboarding).
+      await supabase.from('quiz_attempts').delete().eq('user_id', uid);
+      await supabase.from('quizzes').delete().eq('user_id', uid);
+      await supabase.from('adaptations').delete().eq('user_id', uid);
       await supabase.from('reading_logs').delete().eq('user_id', uid);
       await supabase.from('library').delete().eq('user_id', uid);
       await supabase.from('profiles').delete().eq('id', uid);
@@ -576,7 +613,8 @@ export default function Home() {
   };
 
   const handleFinishReading = async (logId: string | number, finishIso: string, readMode: string = 'to_child') => {
-      const prevMode = logs.find(l => l.id === logId)?.read_mode ?? 'to_child';
+      const targetLog = logs.find(l => l.id === logId);
+      const prevMode = targetLog?.read_mode ?? 'to_child';
       setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: finishIso, read_mode: readMode } : l));
       const { error } = await supabase.from('reading_logs').update({ timestamp: finishIso, read_mode: readMode }).eq('id', logId);
       if (error) {
@@ -584,7 +622,214 @@ export default function Home() {
           showToast("Couldn't finish that book. Please try again.");
       } else {
           showToast('Nice — book finished! 🎉');
+          if (targetLog) {
+              const libMatch = library.find(b => isSameBookTitle(b.title, targetLog.book_title));
+              setFinishPrompt({
+                  bookTitle: targetLog.book_title,
+                  bookAuthor: targetLog.book_author || libMatch?.author || null,
+                  libraryId: libMatch?.id ?? null,
+                  readingLogId: isPendingLogId(logId) ? null : String(logId),
+              });
+          }
       }
+  };
+
+  // --- Read Then Watch (adaptations + parent-guided kid quizzes) ---
+  const resolveLibraryIdForTitle = (bookTitle: string, candidateId?: string | number | null): string | null => {
+      if (candidateId) {
+          const byId = library.find(b => b.id === String(candidateId));
+          if (byId && !byId.id.startsWith('temp-')) return byId.id;
+      }
+      const byTitle = library.find(b => isSameBookTitle(b.title, bookTitle));
+      return byTitle && !byTitle.id.startsWith('temp-') ? byTitle.id : null;
+  };
+
+  const handleSaveAdaptation = async (input: AdaptationFormInput) => {
+      if (!session) return;
+      setAdaptationModalTarget(null);
+      const resolvedLibraryId = resolveLibraryIdForTitle(input.book_title, input.library_id);
+      const watchedAt = input.status === 'watched' ? new Date().toISOString() : null;
+
+      if (input.id) {
+          const prev = adaptations.find(a => a.id === input.id);
+          const nextWatchedAt =
+              input.status === 'watched' ? (prev?.watched_at || watchedAt) : null;
+          setAdaptations(cur =>
+              cur.map(a =>
+                  a.id === input.id
+                      ? {
+                            ...a,
+                            title: input.title,
+                            media_type: input.media_type,
+                            release_year: input.release_year,
+                            platform: input.platform,
+                            status: input.status,
+                            watched_at: nextWatchedAt,
+                            rating: input.rating,
+                            notes: input.notes,
+                        }
+                      : a
+              )
+          );
+          const { error } = await supabase
+              .from('adaptations')
+              .update({
+                  title: input.title,
+                  media_type: input.media_type,
+                  release_year: input.release_year,
+                  platform: input.platform,
+                  status: input.status,
+                  watched_at: nextWatchedAt,
+                  rating: input.rating,
+                  notes: input.notes,
+              })
+              .eq('id', input.id);
+          if (error) {
+              if (prev) setAdaptations(cur => cur.map(a => a.id === input.id ? prev : a));
+              showToast("Couldn't update that adaptation.");
+          }
+          return;
+      }
+
+      const tempId = `temp-adapt-${Date.now()}`;
+      const optimistic: Adaptation = {
+          id: tempId,
+          user_id: session.user.id,
+          book_title: input.book_title,
+          book_author: input.book_author ?? null,
+          library_id: resolvedLibraryId,
+          title: input.title,
+          media_type: input.media_type,
+          release_year: input.release_year,
+          platform: input.platform,
+          status: input.status,
+          watched_at: watchedAt,
+          rating: input.rating,
+          notes: input.notes,
+          created_at: new Date().toISOString(),
+      };
+      setAdaptations(cur => [optimistic, ...cur]);
+
+      const { data, error } = await supabase
+          .from('adaptations')
+          .insert({
+              user_id: session.user.id,
+              book_title: input.book_title,
+              book_author: input.book_author ?? null,
+              library_id: resolvedLibraryId,
+              title: input.title,
+              media_type: input.media_type,
+              release_year: input.release_year,
+              platform: input.platform,
+              status: input.status,
+              watched_at: watchedAt,
+              rating: input.rating,
+              notes: input.notes,
+          })
+          .select()
+          .single();
+
+      if (data) {
+          setAdaptations(cur => cur.map(a => a.id === tempId ? (data as Adaptation) : a));
+          showToast(`Added "${input.title}".`);
+      } else if (error) {
+          setAdaptations(cur => cur.filter(a => a.id !== tempId));
+          showToast("Couldn't save that adaptation.");
+      }
+  };
+
+  const handleQuickAddAdaptation = (bookTitle: string, bookAuthor: string | null | undefined, libraryId: string | number | null | undefined, suggestion: SeedSuggestion) => {
+      void handleSaveAdaptation({
+          book_title: bookTitle,
+          book_author: bookAuthor ?? suggestion.book_author,
+          library_id: libraryId ? String(libraryId) : null,
+          title: suggestion.title,
+          media_type: suggestion.media_type,
+          release_year: suggestion.release_year,
+          platform: null,
+          status: 'want',
+          rating: 0,
+          notes: suggestion.note ?? null,
+      });
+  };
+
+  const handleUpdateAdaptationStatus = async (id: string, status: AdaptationStatus) => {
+      const prev = adaptations.find(a => a.id === id);
+      if (!prev) return;
+      const watchedAt = status === 'watched' ? (prev.watched_at || new Date().toISOString()) : null;
+      setAdaptations(cur => cur.map(a => a.id === id ? { ...a, status, watched_at: watchedAt } : a));
+      const { error } = await supabase
+          .from('adaptations')
+          .update({ status, watched_at: watchedAt })
+          .eq('id', id);
+      if (error) {
+          setAdaptations(cur => cur.map(a => a.id === id ? prev : a));
+          showToast("Couldn't update status.");
+      }
+  };
+
+  const handleDeleteAdaptation = async (adaptation: Adaptation) => {
+      if (!confirm(`Remove "${adaptation.title}" from adaptations?`)) return;
+      setAdaptations(cur => cur.filter(a => a.id !== adaptation.id));
+      const { error } = await supabase.from('adaptations').delete().eq('id', adaptation.id);
+      if (error) {
+          setAdaptations(cur => [adaptation, ...cur]);
+          showToast("Couldn't delete that adaptation.");
+      }
+  };
+
+  const handleCompleteQuiz = async (payload: QuizSavePayload) => {
+      if (!session) return;
+      const validAdaptationId =
+          payload.adaptationId && !payload.adaptationId.startsWith('temp-')
+              ? payload.adaptationId
+              : null;
+      const validLogId =
+          payload.readingLogId && !isPendingLogId(payload.readingLogId)
+              ? payload.readingLogId
+              : null;
+
+      const { data: quizRow, error: quizError } = await supabase
+          .from('quizzes')
+          .insert({
+              user_id: session.user.id,
+              book_title: payload.bookTitle,
+              adaptation_id: validAdaptationId,
+              reading_log_id: validLogId,
+              reader_name: payload.readerName,
+              questions: payload.questions,
+          })
+          .select()
+          .single();
+
+      if (quizError || !quizRow) {
+          showToast("Couldn't save the quiz right now.");
+          return;
+      }
+
+      const savedQuiz = quizRow as Quiz;
+      setQuizzes(cur => [savedQuiz, ...cur]);
+
+      const { data: attemptRow, error: attemptError } = await supabase
+          .from('quiz_attempts')
+          .insert({
+              user_id: session.user.id,
+              quiz_id: savedQuiz.id,
+              reader_name: payload.readerName,
+              answers: payload.answers,
+              score: null,
+              total: payload.questions.length,
+          })
+          .select()
+          .single();
+
+      if (attemptError || !attemptRow) {
+          showToast("Quiz saved, but couldn't record the answers.");
+          return;
+      }
+
+      setQuizAttempts(cur => [attemptRow as QuizAttempt, ...cur]);
+      showToast(`Saved ${payload.readerName}'s story quiz!`);
   };
 
   const handleCancelReading = async (logId: string | number) => {
@@ -670,6 +915,21 @@ export default function Home() {
       return logs.find(l => l.book_title === selectedBook.title && l.reader_name === activeReader && l.started_at && !l.timestamp) || null;
   }, [selectedBook, logs, activeReader]);
 
+  const selectedBookAdaptations = useMemo(() => {
+      if (!selectedBook) return [];
+      return adaptations.filter(
+          a => a.library_id === String(selectedBook.id) || isSameBookTitle(a.book_title, selectedBook.title)
+      );
+  }, [selectedBook, adaptations]);
+
+  const selectedBookQuizAttemptCount = useMemo(() => {
+      if (!selectedBook) return 0;
+      const matchingQuizIds = new Set(
+          quizzes.filter(q => isSameBookTitle(q.book_title, selectedBook.title)).map(q => q.id)
+      );
+      return quizAttempts.filter(a => matchingQuizIds.has(a.quiz_id)).length;
+  }, [selectedBook, quizzes, quizAttempts]);
+
   // --- RENDER FUNCTIONS ---
   
   if (loadingSession) return <div className="min-h-screen bg-slate-50 flex items-center justify-center"><Loader2 className="animate-spin text-slate-300" size={32} /></div>;
@@ -733,6 +993,7 @@ export default function Home() {
         ) : (activeTab === 'library' ? (
           <LibraryView
             library={library}
+            adaptations={adaptations}
             uniqueShelves={uniqueShelves}
             userId={session.user.id}
             onSelectBook={setSelectedBook}
@@ -757,6 +1018,9 @@ export default function Home() {
             streak={streak}
             activeReader={activeReader}
             groupedHistory={groupedHistory}
+            adaptations={adaptations}
+            quizzes={quizzes}
+            quizAttempts={quizAttempts}
             onSelectBook={setSelectedBook}
             onQuickAdd={handleQuickAdd}
             onOpenGoal={(type) => { setEditingGoalType(type); setGoalModalOpen(true); }}
@@ -834,7 +1098,65 @@ export default function Home() {
         onUpdateStartDate={handleUpdateStartDate}
         onFinishReading={handleFinishReading}
         onCancelReading={handleCancelReading}
+        adaptations={selectedBookAdaptations}
+        quizAttemptCount={selectedBookQuizAttemptCount}
+        onAddAdaptation={() => {
+            if (!selectedBook) return;
+            setAdaptationModalTarget({
+                bookTitle: selectedBook.title,
+                bookAuthor: selectedBook.author,
+                libraryId: resolveLibraryIdForTitle(selectedBook.title, selectedBook.id),
+                editing: null,
+            });
+        }}
+        onEditAdaptation={(adaptation) => {
+            if (!selectedBook) return;
+            setAdaptationModalTarget({
+                bookTitle: selectedBook.title,
+                bookAuthor: selectedBook.author,
+                libraryId: adaptation.library_id ?? resolveLibraryIdForTitle(selectedBook.title, selectedBook.id),
+                editing: adaptation,
+            });
+        }}
+        onDeleteAdaptation={handleDeleteAdaptation}
+        onUpdateAdaptationStatus={handleUpdateAdaptationStatus}
+        onQuickAddAdaptation={(suggestion) => {
+            if (!selectedBook) return;
+            handleQuickAddAdaptation(selectedBook.title, selectedBook.author, selectedBook.id, suggestion);
+        }}
+        onOpenQuiz={(adaptationId) => {
+            if (!selectedBook) return;
+            setQuizModalTarget({
+                bookTitle: selectedBook.title,
+                adaptationId: adaptationId ?? null,
+                readingLogId: null,
+            });
+        }}
     />
+    {adaptationModalTarget && (
+        <AdaptationModal
+            key={`${adaptationModalTarget.bookTitle}-${adaptationModalTarget.editing?.id || 'new'}`}
+            bookTitle={adaptationModalTarget.bookTitle}
+            bookAuthor={adaptationModalTarget.bookAuthor}
+            libraryId={adaptationModalTarget.libraryId}
+            initialAdaptation={adaptationModalTarget.editing}
+            onClose={() => setAdaptationModalTarget(null)}
+            onSave={handleSaveAdaptation}
+        />
+    )}
+    {quizModalTarget && (
+        <QuizModal
+            key={`${quizModalTarget.bookTitle}-${quizModalTarget.adaptationId || 'book'}`}
+            bookTitle={quizModalTarget.bookTitle}
+            readers={readers}
+            activeReader={activeReader}
+            adaptations={adaptations.filter(a => isSameBookTitle(a.book_title, quizModalTarget.bookTitle))}
+            initialAdaptationId={quizModalTarget.adaptationId}
+            readingLogId={quizModalTarget.readingLogId}
+            onClose={() => setQuizModalTarget(null)}
+            onComplete={handleCompleteQuiz}
+        />
+    )}
     <GoalAdjustmentModal isOpen={isGoalModalOpen} onClose={() => setGoalModalOpen(false)} type={editingGoalType} currentGoal={readerGoals[activeReader]?.[editingGoalType] || 3} onSave={handleGoalSave} />
     <PinModal
         isOpen={isPinModalOpen}
@@ -868,6 +1190,59 @@ export default function Home() {
         />
     )}
     {milestoneToast && <MilestoneToast milestone={milestoneToast} onDone={() => setMilestoneToast(null)} />}
+    {finishPrompt && (
+      <div className={`fixed inset-x-0 ${toast ? 'bottom-44' : 'bottom-28'} z-[126] flex justify-center px-4 pointer-events-none transition-all`}>
+        <div className="pointer-events-auto w-full max-w-md bg-white border border-slate-200 rounded-3xl p-4 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-emerald-600 uppercase tracking-widest">Book Finished</p>
+              <p className="text-sm font-bold text-slate-900 truncate">{finishPrompt.bookTitle}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFinishPrompt(null)}
+              className="p-1 text-slate-400 hover:text-slate-600 rounded-full"
+              aria-label="Dismiss"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const promptData = finishPrompt;
+                setFinishPrompt(null);
+                setQuizModalTarget({
+                  bookTitle: promptData.bookTitle,
+                  adaptationId: adaptations.find(a => isSameBookTitle(a.book_title, promptData.bookTitle))?.id ?? null,
+                  readingLogId: promptData.readingLogId ?? null,
+                });
+              }}
+              className="flex-1 py-2.5 px-3 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-amber-100 active:scale-95 transition-all"
+            >
+              <HelpCircle size={14} /> Take a quick quiz?
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const promptData = finishPrompt;
+                setFinishPrompt(null);
+                setAdaptationModalTarget({
+                  bookTitle: promptData.bookTitle,
+                  bookAuthor: promptData.bookAuthor,
+                  libraryId: promptData.libraryId,
+                  editing: null,
+                });
+              }}
+              className="flex-1 py-2.5 px-3 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-indigo-100 active:scale-95 transition-all"
+            >
+              <Film size={14} /> Any movie version?
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     {toast && (
       <div className="fixed inset-x-0 bottom-28 z-[125] flex justify-center px-4 pointer-events-none">
         <div className="pointer-events-auto bg-slate-900 text-white text-sm font-bold rounded-2xl px-5 py-3 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
