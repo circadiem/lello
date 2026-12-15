@@ -12,7 +12,7 @@ import type { HistoryGroupItem } from '@/hooks/useStats';
 import type { Adaptation, DisplayItem, Quiz, QuizAttempt, ReadingLog } from '@/lib/types';
 
 interface HistoryViewProps {
-  stats: { dailyCount: number; weeklyCount: number; goals: { daily: number; weekly: number }; readerLog: ReadingLog[] };
+  stats: { dailyCount: number; weeklyCount: number; goals: { daily: number | null; weekly: number | null }; readerLog: ReadingLog[] };
   chartData: { day: string, count: number, isToday: boolean }[];
   activeReader: string;
   groupedHistory: { today: HistoryGroupItem[]; yesterday: HistoryGroupItem[]; week: HistoryGroupItem[]; older: HistoryGroupItem[] };
@@ -29,10 +29,10 @@ export default function HistoryView({
   adaptations = [], quizzes = [], quizAttempts = [],
   onSelectBook, onQuickAdd, onOpenGoal,
 }: HistoryViewProps) {
-    const dailyGoal = goalProgress(stats.dailyCount, stats.goals.daily);
-    const weeklyGoal = goalProgress(stats.weeklyCount, stats.goals.weekly);
-    const isDailyGoalMet = dailyGoal.met;
-    const isWeeklyGoalMet = weeklyGoal.met;
+    const dailyGoal = stats.goals.daily == null ? null : goalProgress(stats.dailyCount, stats.goals.daily);
+    const weeklyGoal = stats.goals.weekly == null ? null : goalProgress(stats.weeklyCount, stats.goals.weekly);
+    const isDailyGoalMet = dailyGoal?.met ?? false;
+    const isWeeklyGoalMet = weeklyGoal?.met ?? false;
 
     const [feedFilter, setFeedFilter] = useState<'all' | 'memories'>('all');
     const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
@@ -121,12 +121,20 @@ export default function HistoryView({
             <ReadingChart data={chartData} />
             <div className="space-y-4 mb-8">
                 <button onClick={() => onOpenGoal('daily')} className={`w-full text-left p-6 rounded-[2.5rem] shadow-sm border transition-all duration-500 relative overflow-hidden active:scale-[0.98] ${isDailyGoalMet ? 'bg-good-solid text-on-solid border-transparent shadow-xl shadow-good-solid/15' : 'bg-surface text-ink border-line'}`}>
-                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isDailyGoalMet ? 'opacity-80' : 'text-faint'}`}>Daily Goal</p><p className="text-xl font-bold">{isDailyGoalMet ? 'Goal Achieved! ✨' : `${dailyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-lg ${isDailyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.dailyCount}/{stats.goals.daily}</p></div>
-                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isDailyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isDailyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${dailyGoal.percent}%` }} /></div>
+                    {dailyGoal == null ? (
+                      <div><p className="text-[10px] font-bold uppercase tracking-widest text-faint">Daily Goal</p><p className="text-xl font-bold">Not set yet</p></div>
+                    ) : (
+                      <><div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isDailyGoalMet ? 'opacity-80' : 'text-faint'}`}>Daily Goal</p><p className="text-xl font-bold">{isDailyGoalMet ? 'Goal Achieved! ✨' : `${dailyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-lg ${isDailyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.dailyCount}/{stats.goals.daily}</p></div>
+                      <div className={`mt-4 h-2 rounded-full overflow-hidden ${isDailyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isDailyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${dailyGoal.percent}%` }} /></div></>
+                    )}
                 </button>
                 <button onClick={() => onOpenGoal('weekly')} className={`w-full text-left p-6 rounded-[2.5rem] shadow-sm border transition-all duration-500 relative overflow-hidden active:scale-[0.98] ${isWeeklyGoalMet ? 'bg-good-solid text-on-solid border-transparent shadow-xl shadow-good-solid/15' : 'bg-surface text-ink border-line'}`}>
-                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isWeeklyGoalMet ? 'opacity-80' : 'text-faint'}`}>Weekly Goal</p><p className="text-xl font-bold">{isWeeklyGoalMet ? 'Weekly Target Met! 🏆' : `${weeklyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-faint ${isWeeklyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.weeklyCount}/{stats.goals.weekly}</p></div>
-                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isWeeklyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isWeeklyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${weeklyGoal.percent}%` }} /></div>
+                    {weeklyGoal == null ? (
+                      <div><p className="text-[10px] font-bold uppercase tracking-widest text-faint">Weekly Goal</p><p className="text-xl font-bold">Not set yet</p></div>
+                    ) : (
+                      <><div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isWeeklyGoalMet ? 'opacity-80' : 'text-faint'}`}>Weekly Goal</p><p className="text-xl font-bold">{isWeeklyGoalMet ? 'Weekly Target Met! 🏆' : `${weeklyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-faint ${isWeeklyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.weeklyCount}/{stats.goals.weekly}</p></div>
+                      <div className={`mt-4 h-2 rounded-full overflow-hidden ${isWeeklyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isWeeklyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${weeklyGoal.percent}%` }} /></div></>
+                    )}
                 </button>
             </div>
             {groupedHistory.today.length > 0 && renderBookList(groupedHistory.today, 'Today')}

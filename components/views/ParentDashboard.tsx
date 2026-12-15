@@ -8,11 +8,39 @@ import ThemeToggle from '@/components/ThemeToggle';
 import CoverImage from '@/components/CoverImage';
 import DeleteAccountDialog from '@/components/DeleteAccountDialog';
 import { booksLabel } from '@/lib/plurals';
+import type { GoalPair } from '@/lib/goals';
+
+function GoalControl({ label, min, max, value, onChange }: {
+  label: string;
+  min: number;
+  max: number;
+  value: number | undefined;
+  onChange: (value: number) => void;
+}) {
+  const chosen = typeof value === 'number' && value > 0 ? value : null;
+  return (
+    <div>
+      <div className="flex justify-between text-xs font-bold text-faint mb-1">
+        <span>{label}</span>
+        <span className="text-ink">{chosen == null ? 'Not set' : booksLabel(chosen)}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={chosen ?? min}
+        onChange={(event) => onChange(parseInt(event.target.value, 10))}
+        aria-label={label}
+        className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer"
+      />
+    </div>
+  );
+}
 
 interface ParentDashboardProps {
   readers: string[];
   readerAvatars: Record<string, string>;
-  readerGoals: Record<string, { daily: number; weekly: number }>;
+  readerGoals: Record<string, GoalPair | undefined>;
   onOpenAvatar: (name: string) => void;
   onDeleteChild: (name: string) => void;
   onUpdateChildGoal: (child: string, type: 'daily' | 'weekly', value: number) => void;
@@ -76,7 +104,12 @@ export default function ParentDashboard({
                                   </div>
                                   {readers.length > 0 && kid !== readers[readers.length - 1] && <button onClick={() => onDeleteChild(kid)} className="p-2 text-faint hover:text-danger hover:bg-danger-soft rounded-full transition-all" aria-label={`Remove ${kid}`}><Trash2 size={18} /></button>}
                               </div>
-                              {readers.length > 0 && kid !== readers[readers.length - 1] && (<div className="space-y-3 pl-14"><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>DAILY GOAL</span><span className="text-ink">{booksLabel((readerGoals[kid] || readerGoals['default']).daily)}</span></div><input type="range" min="1" max="10" value={(readerGoals[kid] || readerGoals['default']).daily} onChange={(e) => onUpdateChildGoal(kid, 'daily', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>WEEKLY GOAL</span><span className="text-ink">{booksLabel((readerGoals[kid] || readerGoals['default']).weekly)}</span></div><input type="range" min="5" max="50" step="1" value={(readerGoals[kid] || readerGoals['default']).weekly} onChange={(e) => onUpdateChildGoal(kid, 'weekly', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div></div>)}
+                              {readers.length > 0 && kid !== readers[readers.length - 1] && (
+                                <div className="space-y-3 pl-14">
+                                  <GoalControl label="Daily goal" min={1} max={10} value={readerGoals[kid]?.daily} onChange={(value) => onUpdateChildGoal(kid, 'daily', value)} />
+                                  <GoalControl label="Weekly goal" min={5} max={50} value={readerGoals[kid]?.weekly} onChange={(value) => onUpdateChildGoal(kid, 'weekly', value)} />
+                                </div>
+                              )}
                           </div>
                       ))}
                       <button onClick={onAddChild} className="w-full py-4 border-2 border-dashed border-line-strong rounded-2xl text-faint font-bold flex items-center justify-center gap-2 hover:border-line-strong hover:text-muted transition-all active:scale-95"><UserPlus size={18} /><span>Add Child</span></button>
@@ -98,7 +131,7 @@ export default function ParentDashboard({
                               <div className="flex-1 bg-surface border border-good-line rounded-xl py-3 text-center font-mono-tabular font-extrabold text-2xl tracking-[0.3em] text-ink">{inviteCode}</div>
                               <button onClick={copyCode} className="w-12 h-12 rounded-xl bg-fill text-on-fill flex items-center justify-center active:scale-95 transition-transform shrink-0" aria-label={copied ? 'Copied' : 'Copy invite code'}>{copied ? <Check size={18} /> : <Copy size={18} />}</button>
                           </div>
-                          <p className="text-[11px] text-muted font-medium mt-2">When they sign up, they choose “Join with an invite code” and enter this.</p>
+                          <p className="text-[11px] text-muted font-medium mt-2">When they sign up, they tap “Joining a family? Enter a code.”</p>
                       </div>
                   ) : (
                       <button onClick={handleInvite} disabled={inviteLoading} className="w-full py-3 bg-sunken text-ink font-bold rounded-xl text-sm hover:bg-sunken transition-colors flex items-center justify-center gap-2 disabled:opacity-50">

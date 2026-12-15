@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { isToday, isYesterday, isEarlierThisWeek, isThisWeek } from '@/lib/helpers';
+import { chosenGoals, type GoalPair } from '@/lib/goals';
 import { computeStreak } from '@/lib/streak';
 import type { Book, ReadingLog } from '@/lib/types';
 
@@ -29,7 +30,7 @@ export function useStats({
   logs: ReadingLog[];
   library: Book[];
   activeReader: string;
-  readerGoals: Record<string, { daily: number; weekly: number }>;
+  readerGoals: Record<string, GoalPair | undefined>;
 }) {
   const stats = useMemo(() => {
     const readerLog = logs.filter(item => item.reader_name === activeReader);
@@ -38,7 +39,7 @@ export function useStats({
     // inflate counts/streaks/history.
     const completed = readerLog.filter(isCompleted);
     const currentlyReading = readerLog.filter(item => item.started_at && !item.timestamp);
-    const currentGoals = readerGoals[activeReader] || readerGoals['default'] || { daily: 2, weekly: 10 };
+    const currentGoals = chosenGoals(readerGoals, activeReader);
     const dailyCount = completed.filter(item => isToday(item.timestamp)).length;
     const weeklyCount = completed.filter(item => isThisWeek(item.timestamp)).length;
     const lifetimeCount = completed.length;

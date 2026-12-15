@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ScanBarcode, Plus, Check, Loader2, Film, HelpCircle, X } from 'lucide-react';
+import { ScanBarcode, Plus, Check, Film, HelpCircle, X } from 'lucide-react';
 import AddBookModal, { GoogleBook } from '@/components/AddBookModal';
 import BookDetailModal from '@/components/BookDetailModal';
 import AdaptationModal, { AdaptationFormInput } from '@/components/AdaptationModal';
@@ -28,7 +28,9 @@ import { MILESTONES } from '@/lib/constants';
 import type { Tab, Book, ReadingLog, DisplayItem, Adaptation, AdaptationStatus, Quiz, QuizAttempt } from '@/lib/types';
 import { findSeedAdaptations, isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
 import { adaptationOffer, dismissNudge, isNudgeDismissed, type AdaptationOffer } from '@/lib/adaptationMatch';
-import { buildDemoState, DEMO_USER_ID, demoWantsParent, isDemoRequest } from '@/lib/demoData';
+import { buildDemoState, DEMO_USER_ID, demoWantsFirstRun, demoWantsParent, isDemoRequest } from '@/lib/demoData';
+import { firstReadLine, householdFromFirstRun, needsFirstRun, setupStorageKey, shouldOfferSetup, type FirstBookPick } from '@/lib/firstRun';
+import type { GoalPair } from '@/lib/goals';
 import { nextNonce, nextTempId } from '@/lib/tempId';
 import CoverImage from '@/components/CoverImage';
 import { getAvatarUrl } from '@/lib/helpers';
@@ -63,8 +65,10 @@ export default function Home() {
   // writes target this, not necessarily the signed-in user — so both parents
   // in a household edit the same shared family config.
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [readers, setReaders] = useState(['Leo', 'Maya', 'Parents']);
-  const [readerGoals, setReaderGoals] = useState<Record<string, { daily: number, weekly: number }>>({});
+  const [readers, setReaders] = useState<string[]>([]);
+  const [firstRead, setFirstRead] = useState<{ child: string; title: string } | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [readerGoals, setReaderGoals] = useState<Record<string, GoalPair>>({});
   const [readerAvatars, setReaderAvatars] = useState<Record<string, string>>({});
 
   const [library, setLibrary] = useState<Book[]>([]); 
@@ -151,8 +155,18 @@ export default function Home() {
     // during render would disagree with the server HTML, so the fixture is
     // copied into state after mount.
     if (isDemoRequest()) {
-      const demo = buildDemoState();
       /* eslint-disable react-hooks/set-state-in-effect -- demo fixture is applied once after mount; reading the URL during render would mismatch the server HTML */
+      if (demoWantsFirstRun()) {
+        setSession({ user: { id: DEMO_USER_ID, email: 'demo@example.com' } });
+        setNeedsOnboarding(true);
+        setReaders([]);
+        setReaderGoals({});
+        setLibrary([]);
+        setLogs([]);
+        setLoadingSession(false);
+        return;
+      }
+      const demo = buildDemoState();
       setSession(demo.session);
       setProfileId('demo-profile');
       setNeedsOnboarding(false);
@@ -178,19 +192,26 @@ export default function Home() {
       /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
-    const loadHousehold = async () => {
+    const loadHousehold = async (userId: string) => {
       // Read the household's canonical profile (the oldest one RLS lets us see).
       // For a solo family that's simply the user's own profile; for a joined
       // partner it's the first parent's profile (their empty one is ignored).
+      // No profile, or a profile with no readers, is a new account.
       const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: true }).limit(1);
-      const profile = profiles?.[0];
-      if (!profile) { setNeedsOnboarding(true); setReaders([]); setProfileId(null); } else {
+      const profile = profiles?.[0] as { id: string; readers?: unknown; goals?: Record<string, { daily?: number; weekly?: number }>; avatars?: Record<string, string> } | undefined;
+      if (needsFirstRun(profile)) {
+          setNeedsOnboarding(true);
+          setReaders([]);
+          setProfileId(profile?.id ?? null);
+      } else if (profile) {
+          setNeedsOnboarding(false);
           setProfileId(profile.id);
-          const profileReaders = profile.readers || [];
+          const profileReaders = Array.isArray(profile.readers) ? profile.readers.filter((name): name is string => typeof name === 'string') : [];
           setReaders(profileReaders);
           setReaderGoals(profile.goals || {});
           setReaderAvatars(profile.avatars || {});
           if (!activeReaderRef.current && profileReaders.length > 0) setActiveReader(profileReaders[0]);
+          try { setSetupOpen(shouldOfferSetup(localStorage.getItem(setupStorageKey(userId)))); } catch { setSetupOpen(false); }
       }
       const { data: libData } = await supabase.from('library').select('*');
       if (libData) setLibrary(libData as Book[]);
@@ -209,12 +230,13 @@ export default function Home() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) void loadHousehold();
-      setLoadingSession(false);
+      if (session) void loadHousehold(session.user.id).finally(() => setLoadingSession(false));
+      else setLoadingSession(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      if (session) void loadHousehold();
+      if (session) void loadHousehold(session.user.id);
+      else setLoadingSession(false);
     });
     return () => subscription.unsubscribe();
   }, [householdReload]);
@@ -279,6 +301,54 @@ export default function Home() {
       if (isParent || name === 'Parents') { setPinIntent('access'); setPendingReaderChange(name); setPinModalOpen(true); }
       else { setActiveReader(name); }
   };
+  const finishFirstRun = (saved: { childName: string; book: FirstBookPick } | null) => {
+      if (!session) return;
+      if (saved) {
+          setFirstRead({ child: saved.childName, title: saved.book.title });
+          try { localStorage.setItem(setupStorageKey(session.user.id), 'open'); } catch { /* ignore */ }
+          setSetupOpen(true);
+      }
+      if (session.user.id === DEMO_USER_ID) {
+          if (!saved) return;
+          const household = householdFromFirstRun(saved.childName);
+          if (!household) return;
+          setProfileId('demo-profile');
+          setReaders([...household.readers]);
+          setReaderGoals({});
+          setReaderAvatars({});
+          setActiveReader(household.readers[0]);
+          setLibrary([{
+              id: 'first-book',
+              user_id: DEMO_USER_ID,
+              title: saved.book.title,
+              author: saved.book.author,
+              cover_url: saved.book.coverUrl,
+              ownership_status: 'owned',
+              in_wishlist: false,
+              rating: 0,
+              memo: null,
+              shelves: [],
+          }]);
+          setLogs([{
+              id: 'first-log',
+              user_id: DEMO_USER_ID,
+              book_title: saved.book.title,
+              book_author: saved.book.author,
+              reader_name: household.readers[0],
+              timestamp: new Date().toISOString(),
+              read_mode: 'to_child',
+          }]);
+          setNeedsOnboarding(false);
+          return;
+      }
+      setNeedsOnboarding(false);
+      setHouseholdReload((n) => n + 1);
+  };
+  const dismissSetup = () => {
+      setSetupOpen(false);
+      if (!session) return;
+      try { localStorage.setItem(setupStorageKey(session.user.id), 'dismissed'); } catch { /* ignore */ }
+  };
   // PIN verified (verify mode) → enter the pending parent profile.
   const onPinVerified = () => { setPinModalOpen(false); if (pendingReaderChange) { setActiveReader(pendingReaderChange); setPendingReaderChange(null); }};
   // PIN created/changed (set mode) → save to this device. First-time setup
@@ -317,7 +387,7 @@ export default function Home() {
           const parentName = readers.length > 0 ? readers[readers.length - 1] : 'Parents';
           const kids = readers.slice(0, -1);
           const newReaders = [...kids, name, parentName];
-          const newGoals = { ...readerGoals, [name]: { daily: 2, weekly: 10 } };
+          const newGoals = { ...readerGoals };
           const newAvatars = { ...readerAvatars };
           if (avatar) newAvatars[name] = avatar;
           setReaders(newReaders); setReaderGoals(newGoals); setReaderAvatars(newAvatars);
@@ -389,7 +459,14 @@ export default function Home() {
       setPinEpoch((n) => n + 1);
       await supabase.auth.signOut();
   };
-  const handleUpdateChildGoal = async (child: string, type: 'daily' | 'weekly', value: number) => { if (!profileId) return; const newGoals = { ...readerGoals, [child]: { ...(readerGoals[child] || readerGoals['default']), [type]: value } }; setReaderGoals(newGoals); await supabase.from('profiles').update({ goals: newGoals }).eq('id', profileId); };
+  const handleUpdateChildGoal = async (child: string, type: 'daily' | 'weekly', value: number) => {
+      if (!profileId) return;
+      const previous = readerGoals[child] ?? {};
+      const newGoals = { ...readerGoals, [child]: { ...previous, [type]: value } };
+      setReaderGoals(newGoals);
+      if (session?.user.id === DEMO_USER_ID) return;
+      await supabase.from('profiles').update({ goals: newGoals }).eq('id', profileId);
+  };
   const handleGoalSave = (newGoal: number) => handleUpdateChildGoal(activeReader, editingGoalType, newGoal);
   const handleLogout = async () => { await supabase.auth.signOut(); };
   const handleOpenAvatarModal = (name: string) => { setEditingAvatarFor(name); setAvatarModalOpen(true); };
@@ -1231,9 +1308,16 @@ export default function Home() {
 
   // --- RENDER FUNCTIONS ---
   
-  if (loadingSession) return <div className="min-h-screen bg-canvas flex items-center justify-center"><Loader2 className="animate-spin text-faint" size={32} /></div>;
+  if (loadingSession) return (
+    <div className="min-h-screen bg-canvas px-6 pt-16" aria-busy="true" aria-label="Loading">
+      <div className="h-8 w-40 rounded-xl bg-sunken" />
+      <div className="mt-6 h-24 rounded-[2rem] bg-sunken" />
+      <div className="mt-3 h-24 rounded-[2rem] bg-sunken" />
+      <div className="mt-3 h-24 rounded-[2rem] bg-sunken" />
+    </div>
+  );
   if (!session) return <LandingPage />;
-  if (needsOnboarding) return <OnboardingWizard userId={session.user.id} onComplete={() => { setNeedsOnboarding(false); setHouseholdReload((n) => n + 1); }} />;
+  if (needsOnboarding) return <OnboardingWizard userId={session.user.id} preview={session.user.id === DEMO_USER_ID} onComplete={finishFirstRun} />;
 
   return (
     <>
@@ -1294,7 +1378,7 @@ export default function Home() {
             onExportCsv={() => handleExport('csv')}
             onDeleteAccountData={() => { void handleDeleteAccountData(); }}
             onLogout={handleLogout}
-            onExitParentMode={() => setActiveReader(readers[0] || 'Leo')}
+            onExitParentMode={() => setActiveReader(readers[0] || '')}
           />
         ) : (activeTab === 'library' ? (
           <LibraryView
@@ -1319,6 +1403,13 @@ export default function Home() {
             onReadTonight={(book) => { void handleTonightRead(book); }}
             onSaveForLater={(title) => { void saveForAnotherNight(title); }}
             onViewBorrowed={() => { setLibraryFocus({ id: 'borrowed', nonce: nextNonce() }); setActiveTab('library'); }}
+            firstReadLine={firstRead ? firstReadLine(firstRead.child, firstRead.title) : null}
+            setup={setupOpen ? {
+              onDismiss: dismissSetup,
+              onInvite: () => { const parent = readers[readers.length - 1]; if (parent) handleReaderChangeRequest(parent); },
+              onGoal: () => { setEditingGoalType('daily'); setGoalModalOpen(true); },
+              onWish: () => { setScanQuery(''); setAddModalOpen(true); },
+            } : null}
           />
         ) : (
           <HistoryView
@@ -1451,7 +1542,7 @@ export default function Home() {
             onComplete={handleCompleteQuiz}
         />
     )}
-    <GoalAdjustmentModal isOpen={isGoalModalOpen} onClose={() => setGoalModalOpen(false)} type={editingGoalType} currentGoal={readerGoals[activeReader]?.[editingGoalType] || 3} onSave={handleGoalSave} />
+    <GoalAdjustmentModal isOpen={isGoalModalOpen} onClose={() => setGoalModalOpen(false)} type={editingGoalType} currentGoal={readerGoals[activeReader]?.[editingGoalType] ?? 1} onSave={handleGoalSave} />
     <PinModal
         isOpen={isPinModalOpen}
         mode={pinIntent === 'change' || !pinRecord ? 'set' : 'verify'}

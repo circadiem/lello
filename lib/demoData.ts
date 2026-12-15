@@ -10,6 +10,11 @@ export function isDemoRequest(): boolean {
   return new URLSearchParams(window.location.search).get('demo') === '1';
 }
 
+export function demoWantsFirstRun(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('first') === '1';
+}
+
 export function demoWantsParent(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('as') === 'parent';

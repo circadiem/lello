@@ -2,219 +2,308 @@
 
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { ArrowRight, Check, Loader2, Users, Home } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Loader2 } from 'lucide-react';
 import CoverImage from '@/components/CoverImage';
+import type { GoogleBook } from '@/components/AddBookModal';
+import {
+  householdFromFirstRun,
+  sampleStarterBooks,
+  type FirstBookPick,
+} from '@/lib/firstRun';
 
 interface OnboardingProps {
   userId: string;
-  onComplete: () => void;
+  preview?: boolean;
+  onComplete: (saved: { childName: string; book: FirstBookPick } | null) => void;
 }
 
-const AVATARS = ['1.png', '2.png', '3.png', '4.png', '5.png', '6.png'];
+const samples = sampleStarterBooks();
 
-export default function OnboardingWizard({ userId, onComplete }: OnboardingProps) {
-  // 'fork' → choose new family vs join; 'create' → the 2-step setup; 'join' → invite code.
-  const [view, setView] = useState<'fork' | 'create' | 'join'>('fork');
-  const [step, setStep] = useState(1);
-  const [loading, setLoading] = useState(false);
-
-  // Join State
+export default function OnboardingWizard({ userId, preview = false, onComplete }: OnboardingProps) {
+  const [step, setStep] = useState<'name' | 'join' | 'book'>('name');
+  const [childName, setChildName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [joinError, setJoinError] = useState('');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<FirstBookPick[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [typedTitle, setTypedTitle] = useState('');
+  const [typedAuthor, setTypedAuthor] = useState('');
+  const [selected, setSelected] = useState<FirstBookPick | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
-  const handleJoin = async () => {
-    if (!inviteCode.trim()) return;
-    setLoading(true);
-    setJoinError('');
-    const { data, error } = await supabase.rpc('join_household', { invite_code: inviteCode.trim() });
-    setLoading(false);
-    if (error) { setJoinError('Something went wrong. Please try again.'); return; }
-    if (data === true) { onComplete(); }
-    else { setJoinError('That code is invalid or expired.'); }
-  };
+  const typedPick: FirstBookPick | null = typing && typedTitle.trim()
+    ? { title: typedTitle.trim(), author: typedAuthor.trim() || 'Unknown', coverUrl: null, sample: false }
+    : null;
+  const pick = typedPick ?? selected;
+  const household = householdFromFirstRun(childName);
 
-  // Parent State
-  const [parentName, setParentName] = useState('Parents');
-  const [parentAvatar, setParentAvatar] = useState<string | null>(null);
-
-  // Child State
-  const [childName, setChildName] = useState('');
-  const [childAvatar, setChildAvatar] = useState<string | null>(null);
-
-  const handleSubmit = async () => {
-    setLoading(true);
-    
-    // 1. Construct the data
-    // Parent goes LAST in the list so they appear at the end of the toggle
-    const readers = [childName, parentName];
-    
-    const avatars: Record<string, string> = {};
-    if (parentAvatar) avatars[parentName] = parentAvatar;
-    if (childAvatar) avatars[childName] = childAvatar;
-
-    const goals = {
-        [childName]: { daily: 3, weekly: 15 } // Default goals
-    };
-
-    // 2. Save to Supabase
-    const { error } = await supabase.from('profiles').upsert({
-        id: userId,
-        readers,
-        avatars,
-        goals
-    });
-
-    if (error) {
-        alert("Error saving profile: " + error.message);
-        setLoading(false);
-    } else {
-        // 3. Trigger reload in parent component
-        onComplete();
+  const searchBooks = async () => {
+    const term = query.trim();
+    if (term.length < 2) return;
+    setSearching(true);
+    setSearchError('');
+    try {
+      const response = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: term }),
+      });
+      const data = (await response.json()) as { error?: string; results?: GoogleBook[] };
+      if (!response.ok || data.error) throw new Error(data.error || 'Search failed');
+      setResults((data.results || []).slice(0, 6).map((book) => ({
+        title: book.title,
+        author: book.author,
+        coverUrl: book.coverUrl,
+        sample: false,
+      })));
+    } catch {
+      setResults([]);
+      setSearchError('Search is unavailable. Type the title instead.');
+    } finally {
+      setSearching(false);
     }
   };
 
+  const choose = (book: FirstBookPick) => {
+    setTyping(false);
+    setSelected(book);
+  };
+
+  const handleJoin = async () => {
+    if (inviteCode.trim().length < 6) return;
+    setSaving(true);
+    setJoinError('');
+    if (preview) {
+      setSaving(false);
+      setJoinError('Codes connect a signed-in account to a family that already exists.');
+      return;
+    }
+    const { data, error } = await supabase.rpc('join_household', { invite_code: inviteCode.trim() });
+    setSaving(false);
+    if (error) { setJoinError('Something went wrong. Please try again.'); return; }
+    if (data === true) onComplete(null);
+    else setJoinError('That code is invalid or expired.');
+  };
+
+  const handleReadTonight = async () => {
+    if (!household || !pick) return;
+    setSaving(true);
+    setSaveError('');
+    const saved = { childName: household.readers[0], book: pick };
+    if (preview) {
+      onComplete(saved);
+      return;
+    }
+    const { error: profileError } = await supabase.from('profiles').upsert({
+      id: userId,
+      readers: household.readers,
+      avatars: household.avatars,
+      goals: household.goals,
+    });
+    if (profileError) {
+      setSaving(false);
+      setSaveError("Couldn't save that name. Please try again.");
+      return;
+    }
+    const { error: bookError } = await supabase.from('library').insert({
+      user_id: userId,
+      title: pick.title,
+      author: pick.author,
+      cover_url: pick.coverUrl,
+      ownership_status: 'owned',
+      in_wishlist: false,
+      rating: 0,
+      memo: '',
+      shelves: [],
+    });
+    if (bookError) {
+      setSaving(false);
+      setSaveError("Couldn't save that book. Please try again.");
+      return;
+    }
+    const { error: logError } = await supabase.from('reading_logs').insert({
+      user_id: userId,
+      book_title: pick.title,
+      book_author: pick.author,
+      reader_name: household.readers[0],
+      timestamp: new Date().toISOString(),
+      read_mode: 'to_child',
+    });
+    setSaving(false);
+    if (logError) {
+      setSaveError('The book is saved, but the read did not log. Please try again.');
+      return;
+    }
+    onComplete(saved);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-canvas flex flex-col items-center justify-center p-6 animate-in fade-in duration-500">
-      <div className="w-full max-w-md">
-
-        {/* Fork: new family vs join a partner's household */}
-        {view === 'fork' && (
-            <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6 animate-in fade-in zoom-in-95 duration-300">
-                <div className="text-center">
-                    <h1 className="text-2xl font-extrabold text-ink">Welcome to Lello!</h1>
-                    <p className="text-muted mt-2 font-medium">Are you starting fresh, or joining your partner?</p>
-                </div>
-                <button onClick={() => setView('create')} className="w-full p-5 bg-canvas border-2 border-line rounded-3xl text-left flex items-center gap-4 hover:border-fill transition-colors active:scale-[0.99]">
-                    <div className="w-11 h-11 rounded-2xl bg-fill text-on-fill flex items-center justify-center shrink-0"><Home size={20} /></div>
-                    <div><p className="font-bold text-ink">Set up a new family</p><p className="text-xs text-muted font-medium">Create your library from scratch.</p></div>
-                </button>
-                <button onClick={() => setView('join')} className="w-full p-5 bg-canvas border-2 border-line rounded-3xl text-left flex items-center gap-4 hover:border-good transition-colors active:scale-[0.99]">
-                    <div className="w-11 h-11 rounded-2xl bg-good-solid text-on-solid flex items-center justify-center shrink-0"><Users size={20} /></div>
-                    <div><p className="font-bold text-ink">Join with an invite code</p><p className="text-xs text-muted font-medium">Connect to your partner&apos;s library.</p></div>
-                </button>
+    <div className="fixed inset-0 z-50 bg-canvas flex flex-col items-center justify-center p-6 overflow-y-auto">
+      <div className="w-full max-w-md my-auto">
+        {step === 'name' && (
+          <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6">
+            <div>
+              <h1 className="text-2xl font-extrabold text-ink">Who are we reading with?</h1>
+              <p className="text-muted mt-2 font-medium">One first name. The rest of the family can wait.</p>
             </div>
+            <div>
+              <label htmlFor="child-name" className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Child&apos;s first name</label>
+              <input
+                id="child-name"
+                autoFocus
+                type="text"
+                value={childName}
+                onChange={(event) => setChildName(event.target.value)}
+                className="w-full mt-2 min-h-14 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink focus:outline-none focus:border-fill"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => household && setStep('book')}
+              disabled={!household}
+              className="w-full min-h-14 py-4 bg-fill text-on-fill font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              Continue <ArrowRight size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep('join')}
+              className="w-full min-h-12 text-sm font-medium text-muted"
+            >
+              Joining a family? Enter a code
+            </button>
+          </div>
         )}
 
-        {/* Join a household by invite code */}
-        {view === 'join' && (
-            <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6 animate-in slide-in-from-right-8 duration-300">
-                <div className="text-center">
-                    <h1 className="text-2xl font-extrabold text-ink">Join a Family</h1>
-                    <p className="text-muted mt-2 font-medium">Enter the 6-character code your partner shared. This connects you to their library.</p>
-                </div>
-                <div>
-                    <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Invite Code</label>
-                    <input
-                        autoFocus
-                        type="text"
-                        placeholder="e.g. 3F9A2B"
-                        value={inviteCode}
-                        onChange={(e) => { setInviteCode(e.target.value.toUpperCase()); setJoinError(''); }}
-                        maxLength={6}
-                        className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink tracking-[0.3em] text-center uppercase focus:outline-none focus:border-good transition-colors"
-                    />
-                    {joinError && <p className="text-danger text-xs font-bold mt-2 pl-2">{joinError}</p>}
-                </div>
-                <button
-                    onClick={handleJoin}
-                    disabled={inviteCode.trim().length < 6 || loading}
-                    className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-good-solid transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    {loading ? <Loader2 className="animate-spin" /> : <>Join Family <ArrowRight size={18} /></>}
-                </button>
-                <button onClick={() => { setView('fork'); setJoinError(''); }} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
+        {step === 'join' && (
+          <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6">
+            <div>
+              <h1 className="text-2xl font-extrabold text-ink">Join a family</h1>
+              <p className="text-muted mt-2 font-medium">Enter the 6-character code. This connects you to their library.</p>
             </div>
+            <div>
+              <label htmlFor="invite-code" className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Invite code</label>
+              <input
+                id="invite-code"
+                autoFocus
+                type="text"
+                value={inviteCode}
+                onChange={(event) => { setInviteCode(event.target.value.toUpperCase()); setJoinError(''); }}
+                maxLength={6}
+                className="w-full mt-2 min-h-14 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink tracking-[0.3em] text-center uppercase focus:outline-none focus:border-fill"
+              />
+              {joinError && <p className="text-danger text-xs font-bold mt-2 pl-2">{joinError}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={() => { void handleJoin(); }}
+              disabled={inviteCode.trim().length < 6 || saving}
+              className="w-full min-h-14 py-4 bg-fill text-on-fill font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="animate-spin" /> : <>Join family <ArrowRight size={18} /></>}
+            </button>
+            <button type="button" onClick={() => { setStep('name'); setJoinError(''); }} className="w-full min-h-12 text-sm font-bold text-muted">Back</button>
+          </div>
         )}
 
-        {view === 'create' && (<>
-        {/* Progress Dots */}
-        <div className="flex gap-2 mb-8 justify-center">
-            <div className={`h-2 w-8 rounded-full transition-colors ${step === 1 ? 'bg-good-solid' : 'bg-sunken'}`} />
-            <div className={`h-2 w-8 rounded-full transition-colors ${step === 2 ? 'bg-good-solid' : 'bg-sunken'}`} />
-        </div>
-
-        <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line">
-            {step === 1 && (
-                <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
-                    <div className="text-center">
-                        <h1 className="text-2xl font-extrabold text-ink">Welcome to Lello!</h1>
-                        <p className="text-muted mt-2 font-medium">First, let&apos;s set up the <b>Admin</b> profile (you).</p>
-                    </div>
-
-                    <div>
-                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Parent Name</label>
-                        <input 
-                            type="text" 
-                            value={parentName}
-                            onChange={(e) => setParentName(e.target.value)}
-                            className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink focus:outline-none focus:border-fill transition-colors"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2 mb-2 block">Choose Your Avatar</label>
-                        <div className="grid grid-cols-4 gap-3">
-                            {AVATARS.map(av => (
-                                <button key={av} onClick={() => setParentAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${parentAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
-                                    <CoverImage src={`/avatars/${av}`} alt="" className="w-full h-full object-cover" />
-                                    {parentAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <button onClick={() => setStep(2)} className="w-full py-4 bg-fill text-on-fill font-bold rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform">
-                        Next Step <ArrowRight size={18} />
-                    </button>
-                    <button onClick={() => setView('fork')} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
-                </div>
+        {step === 'book' && household && (
+          <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-5">
+            <div>
+              <h1 className="text-2xl font-extrabold text-ink">{household.readers[0]}&apos;s first book</h1>
+              <p className="text-muted mt-2 font-medium">Search, type a title, or tap a sample. Samples are examples until you log your own.</p>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Enter') void searchBooks(); }}
+                placeholder="Search a title"
+                aria-label="Search a title"
+                className="flex-1 min-h-14 bg-canvas border-2 border-line rounded-2xl px-4 font-bold text-ink focus:outline-none focus:border-fill"
+              />
+              <button type="button" onClick={() => { void searchBooks(); }} className="min-h-14 min-w-14 px-4 rounded-2xl bg-fill text-on-fill font-bold" aria-label="Search">
+                {searching ? <Loader2 className="animate-spin" /> : 'Search'}
+              </button>
+            </div>
+            {searchError && <p className="text-sm font-medium text-muted">{searchError}</p>}
+            {results.length > 0 && (
+              <div className="space-y-2">
+                {results.map((book) => (
+                  <button
+                    key={`${book.title}-${book.author}`}
+                    type="button"
+                    onClick={() => choose(book)}
+                    className="w-full min-h-14 px-4 rounded-2xl bg-canvas text-left flex items-center gap-3"
+                  >
+                    {book.coverUrl ? <CoverImage src={book.coverUrl} alt="" className="w-8 h-12 rounded-md object-cover" /> : <BookOpen size={18} className="text-muted" />}
+                    <span className="min-w-0"><span className="block font-bold text-ink truncate">{book.title}</span><span className="block text-xs text-muted">{book.author}</span></span>
+                  </button>
+                ))}
+              </div>
             )}
-
-            {step === 2 && (
-                <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
-                    <div className="text-center">
-                        <h1 className="text-2xl font-extrabold text-ink">Add a Reader</h1>
-                        <p className="text-muted mt-2 font-medium">Who is the first reader we are tracking?</p>
-                    </div>
-
-                    <div>
-                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Child Name</label>
-                        <input 
-                            autoFocus
-                            type="text" 
-                            placeholder="e.g. Leo"
-                            value={childName}
-                            onChange={(e) => setChildName(e.target.value)}
-                            className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink focus:outline-none focus:border-fill transition-colors"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2 mb-2 block">Choose Their Avatar</label>
-                        <div className="grid grid-cols-4 gap-3">
-                            {AVATARS.map(av => (
-                                <button key={av} onClick={() => setChildAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${childAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
-                                    <CoverImage src={`/avatars/${av}`} alt="" className="w-full h-full object-cover" />
-                                    {childAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <button 
-                        onClick={handleSubmit} 
-                        disabled={!childName || loading}
-                        className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-good-solid transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+              type="button"
+              onClick={() => { setTyping((open) => !open); setSelected(null); }}
+              className="w-full min-h-14 px-4 rounded-2xl bg-sunken text-ink font-semibold text-left"
+            >
+              I&apos;ll type it
+            </button>
+            {typing && (
+              <div className="space-y-2">
+                <input
+                  aria-label="Book title"
+                  type="text"
+                  value={typedTitle}
+                  onChange={(event) => setTypedTitle(event.target.value)}
+                  className="w-full min-h-14 bg-canvas border-2 border-line rounded-2xl px-4 font-bold text-ink focus:outline-none focus:border-fill"
+                />
+                <input
+                  aria-label="Author"
+                  type="text"
+                  value={typedAuthor}
+                  onChange={(event) => setTypedAuthor(event.target.value)}
+                  placeholder="Author, if you know it"
+                  className="w-full min-h-14 bg-canvas border-2 border-line rounded-2xl px-4 font-medium text-ink focus:outline-none focus:border-fill"
+                />
+              </div>
+            )}
+            <div>
+              <p className="text-[10px] font-bold text-faint uppercase tracking-widest mb-2">Samples</p>
+              <div className="grid grid-cols-3 gap-2">
+                {samples.map((book) => {
+                  const active = !typing && selected?.title === book.title;
+                  return (
+                    <button
+                      key={book.title}
+                      type="button"
+                      onClick={() => choose(book)}
+                      aria-label={`Sample: ${book.title}`}
+                      className={`min-h-28 p-3 rounded-2xl border text-left ${active ? 'border-fill bg-canvas' : 'border-line bg-canvas'}`}
                     >
-                        {loading ? <Loader2 className="animate-spin" /> : 'Finish Setup'} 
-                        {!loading && <Check size={18} />}
+                      <span className="block text-[10px] font-bold uppercase tracking-widest text-muted">Sample</span>
+                      <span className="block mt-2 text-sm font-bold text-ink leading-snug">{book.title}</span>
                     </button>
-                    
-                    <button onClick={() => setStep(1)} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
-                </div>
-            )}
-        </div>
-        </>)}
+                  );
+                })}
+              </div>
+            </div>
+            {saveError && <p className="text-sm font-bold text-danger">{saveError}</p>}
+            <button
+              type="button"
+              onClick={() => { void handleReadTonight(); }}
+              disabled={!pick || saving}
+              className="w-full min-h-14 py-4 bg-fill text-on-fill font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="animate-spin" /> : <>We read it tonight <Check size={18} /></>}
+            </button>
+            <button type="button" onClick={() => setStep('name')} className="w-full min-h-12 text-sm font-bold text-muted">Back</button>
+          </div>
+        )}
       </div>
     </div>
   );

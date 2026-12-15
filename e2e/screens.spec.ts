@@ -58,6 +58,39 @@ for (const scheme of schemes) {
       await shot('settings');
     });
 
+    test('walks a first run that logs one book', async ({ page }) => {
+      await page.addInitScript(() => localStorage.removeItem('lello-theme'));
+      const shot = (name: string) => page.screenshot({ path: `screenshots/${name}-${scheme}.png` });
+
+      await page.goto('/?demo=1&first=1');
+      await expect(page.getByRole('heading', { name: 'Who are we reading with?' })).toBeVisible();
+      await shot('first-name');
+
+      await page.getByRole('button', { name: 'Joining a family? Enter a code' }).click();
+      await expect(page.getByRole('heading', { name: 'Join a family' })).toBeVisible();
+      await shot('first-join');
+      await page.getByRole('button', { name: 'Back' }).click();
+
+      await page.getByLabel("Child's first name").fill('Pip');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page.getByRole('button', { name: 'Sample: The Gruffalo' })).toBeVisible();
+      await expect(page.getByRole('button', { name: "I'll type it" })).toBeVisible();
+      await expect(page.getByLabel('Search a title')).toBeVisible();
+      await shot('first-book');
+
+      await page.getByRole('button', { name: "I'll type it" }).click();
+      await expect(page.getByLabel('Book title')).toBeVisible();
+      await shot('first-type');
+
+      await page.getByRole('button', { name: 'Sample: The Gruffalo' }).click();
+      await page.getByRole('button', { name: 'We read it tonight' }).click();
+      await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+      await expect(page.getByText("Pip read The Gruffalo. That's one.")).toBeVisible();
+      await expect(page.getByText("1 Pip's lifetime reads")).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Finish setting up' })).toBeVisible();
+      await shot('first-home');
+    });
+
     test('shows the morning-after line before the evening cutoff', async ({ page }) => {
       await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
       await page.addInitScript(() => localStorage.removeItem('lello-theme'));
