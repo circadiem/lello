@@ -1,25 +1,42 @@
 import { useMemo } from 'react';
 import { isToday, isYesterday, isEarlierThisWeek, isThisWeek } from '@/lib/helpers';
+import { computeStreak } from '@/lib/streak';
 import type { Book, ReadingLog } from '@/lib/types';
 
-// Derived reading stats for the active reader. Pure extraction of the five
-// memo blocks that used to live in page.tsx (getBookCover is passed in because
-// groupedHistory looks up covers from the library).
+export interface HistoryGroupItem {
+  id: string;
+  title: string;
+  author: string;
+  cover: string | null;
+  dailyCount: number;
+  timestamp: string;
+  reader: string;
+  notes?: string;
+  read_mode?: string;
+  ownershipStatus?: 'owned' | 'borrowed';
+  shelves: string[];
+}
+
+function isCompleted(item: ReadingLog): item is ReadingLog & { timestamp: string } {
+  return Boolean(item.timestamp);
+}
+
+// Derived reading stats for the active reader. Covers come from the library
+// argument so this hook does not close over a fresh function each render.
 export function useStats({
-  logs, library, activeReader, readerGoals, getBookCover,
+  logs, library, activeReader, readerGoals,
 }: {
   logs: ReadingLog[];
   library: Book[];
   activeReader: string;
   readerGoals: Record<string, { daily: number; weekly: number }>;
-  getBookCover: (title: string) => string | null;
 }) {
   const stats = useMemo(() => {
     const readerLog = logs.filter(item => item.reader_name === activeReader);
     // Completed reads have a timestamp; chapter books still in progress
     // (started_at set, timestamp null) are tracked separately and must not
     // inflate counts/streaks/history.
-    const completed = readerLog.filter(item => item.timestamp);
+    const completed = readerLog.filter(isCompleted);
     const currentlyReading = readerLog.filter(item => item.started_at && !item.timestamp);
     const currentGoals = readerGoals[activeReader] || readerGoals['default'] || { daily: 2, weekly: 10 };
     const dailyCount = completed.filter(item => isToday(item.timestamp)).length;
@@ -31,37 +48,10 @@ export function useStats({
   // Reading streak for the active reader: consecutive calendar days with at
   // least one logged read. `current` counts back from today (still "alive" if
   // they read yesterday but not yet today); `longest` is their all-time best.
-  const streak = useMemo(() => {
-    const keyFor = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    const dayKeys = new Set(stats.completed.map(l => keyFor(new Date(l.timestamp))));
-
-    let current = 0;
-    const cursor = new Date();
-    if (!dayKeys.has(keyFor(cursor))) cursor.setDate(cursor.getDate() - 1);
-    while (dayKeys.has(keyFor(cursor))) {
-      current++;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-
-    // Longest run, stepping day-by-day (DST-safe) over the sorted unique days.
-    const days = Array.from(dayKeys)
-      .map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m, d); })
-      .sort((a, b) => a.getTime() - b.getTime());
-    let longest = 0, run = 0;
-    let prev: Date | null = null;
-    for (const d of days) {
-      if (prev) {
-        const next = new Date(prev);
-        next.setDate(next.getDate() + 1);
-        run = keyFor(next) === keyFor(d) ? run + 1 : 1;
-      } else {
-        run = 1;
-      }
-      longest = Math.max(longest, run);
-      prev = d;
-    }
-    return { current, longest };
-  }, [stats.completed]);
+  const streak = useMemo(
+    () => computeStreak(stats.completed.map((l) => l.timestamp), new Date()),
+    [stats.completed]
+  );
 
   const uniqueShelves = useMemo(() => {
       const shelves = new Set<string>();
@@ -92,9 +82,16 @@ export function useStats({
   }, [logs, activeReader]);
 
   const groupedHistory = useMemo(() => {
-      const groups: { today: any[], yesterday: any[], week: any[], older: any[] } = { today: [], yesterday: [], week: [], older: [] };
+      const groups: { today: HistoryGroupItem[]; yesterday: HistoryGroupItem[]; week: HistoryGroupItem[]; older: HistoryGroupItem[] } = { today: [], yesterday: [], week: [], older: [] };
       const sortedLog = [...stats.completed].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      const aggregated: Record<string, any> = {};
+      const aggregated: Record<string, HistoryGroupItem> = {};
+
+      const coverFor = (title: string) => {
+          const exact = library.find((b) => b.title === title);
+          if (exact) return exact.cover_url;
+          const fuzzy = library.find((b) => b.title.toLowerCase().trim() === title.toLowerCase().trim());
+          return fuzzy ? fuzzy.cover_url : null;
+      };
 
       sortedLog.forEach(item => {
           const dateKey = new Date(item.timestamp).toLocaleDateString();
@@ -105,27 +102,27 @@ export function useStats({
                   id: item.id,
                   title: item.book_title,
                   author: item.book_author,
-                  cover: getBookCover(item.book_title),
+                  cover: coverFor(item.book_title),
                   dailyCount: 0,
                   timestamp: item.timestamp,
                   reader: item.reader_name,
                   notes: item.notes,
                   read_mode: item.read_mode,
-                  ownershipStatus: libBook ? libBook.ownership_status : 'wishlist',
-                  shelves: libBook ? libBook.shelves : []
+                  ownershipStatus: libBook?.ownership_status,
+                  shelves: libBook?.shelves ?? []
               };
           }
           aggregated[key].dailyCount += 1;
       });
 
-      Object.values(aggregated).forEach((item: any) => {
+      Object.values(aggregated).forEach((item) => {
           if (isToday(item.timestamp)) groups.today.push(item);
           else if (isYesterday(item.timestamp)) groups.yesterday.push(item);
           else if (isEarlierThisWeek(item.timestamp)) groups.week.push(item);
           else groups.older.push(item);
       });
       return groups;
-  }, [stats.completed, library]); // Removed getBookCover from dependencies as it's a function
+  }, [stats.completed, library]);
 
   return { stats, streak, chartData, uniqueShelves, groupedHistory };
 }

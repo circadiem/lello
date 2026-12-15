@@ -27,7 +27,7 @@ export interface ReadingLog {
   book_title: string;
   book_author: string;
   reader_name: string;
-  timestamp: string;        // null while a chapter book is in progress
+  timestamp: string | null; // null while a chapter book is in progress
   count?: number;
   notes?: string;
   started_at?: string | null; // set for chapter books (start date)
@@ -40,7 +40,7 @@ export interface DisplayItem {
   id: string | number;
   title: string;
   author: string;
-  cover?: string;
+  cover?: string | null;
   cover_url?: string | null;
   reader?: string;
   timestamp?: string;

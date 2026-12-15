@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, BookOpen, Loader2, AlertCircle, Check, Plus, Gift, CalendarCheck, MessageSquare, ChevronDown, Star, Library, Clock, Camera, Quote } from 'lucide-react';
 import { READ_MODES } from '@/lib/constants';
+import CoverImage from '@/components/CoverImage';
 
 // Local yyyy-MM-dd for <input type="date"> and conversion back to an ISO
 // timestamp anchored at local noon (avoids a timezone day-shift).
@@ -37,11 +38,11 @@ interface AddBookModalProps {
   initialQuery?: string;
 }
 
-export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeReader, initialQuery = '' }: AddBookModalProps) {
+function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQuery = '' }: AddBookModalProps) {
   const [step, setStep] = useState(1);
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<GoogleBook[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(initialQuery.trim().length >= 2);
   const [error, setError] = useState<string | null>(null);
   
   const [selectedBook, setSelectedBook] = useState<GoogleBook | null>(null);
@@ -54,33 +55,6 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [readMode, setReadMode] = useState<string>('to_child');
   const [showAllResults, setShowAllResults] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-        setStep(1);
-        setQuery(initialQuery);
-        setResults([]);
-        setSelectedBook(null);
-        setError(null);
-        setLogSession(true);
-        setNote('');
-        setLogDate(todayStr());
-        setQuote('');
-        setPhotoFile(null);
-        setReadMode('to_child');
-        setShowAllResults(false);
-        setOwnershipStatus('owned');
-        if (activeReader && activeReader !== 'Parents') {
-            setSelectedReaders([activeReader]);
-        } else if (readers.length > 0) {
-            setSelectedReaders([readers[0]]);
-        }
-        
-        if (initialQuery) {
-            searchBooks(initialQuery);
-        }
-    }
-  }, [isOpen, activeReader, readers, initialQuery]);
 
   const searchBooks = async (searchTerm: string) => {
     if (!searchTerm || searchTerm.length < 2) return;
@@ -113,13 +87,36 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
         const books = data.results || [];
         setResults(books);
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Search Error:", err);
       setError("Unable to find books. Please try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialQuery.trim().length < 2) return;
+    let cancelled = false;
+    fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: initialQuery }),
+    })
+      .then(async (response) => {
+        if (cancelled) return;
+        const data = (await response.json()) as { error?: string; results?: GoogleBook[] };
+        if (!response.ok || data.error) throw new Error(data.error || 'Search failed');
+        setResults(data.results || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError('Unable to find books. Please try again.');
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [initialQuery]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') searchBooks(query);
@@ -193,7 +190,7 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
                         className="w-full p-4 rounded-[2rem] bg-surface border-2 border-good shadow-xl flex gap-5 text-left items-start relative overflow-hidden transition-transform active:scale-[0.98]"
                    >
                        <div className="w-24 h-36 shrink-0 bg-sunken rounded-xl overflow-hidden shadow-md flex items-center justify-center text-faint">
-                          {results[0].coverUrl ? <img src={results[0].coverUrl} className="w-full h-full object-cover" /> : <BookOpen size={32} />}
+                          {results[0].coverUrl ? <CoverImage src={results[0].coverUrl} alt="" className="w-full h-full object-cover" /> : <BookOpen size={32} />}
                        </div>
                        <div className="flex-1 min-w-0 py-2">
                           <h3 className="text-xl font-extrabold text-ink leading-tight mb-1 line-clamp-2">{results[0].title}</h3>
@@ -224,7 +221,7 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
                className="w-full p-3 rounded-[1.5rem] border bg-surface border-line shadow-sm hover:border-line-strong flex items-center gap-4 text-left transition-all active:scale-[0.99]"
              >
                <div className="w-12 h-16 shrink-0 bg-sunken rounded-xl overflow-hidden shadow-inner flex items-center justify-center text-faint">
-                  {book.coverUrl ? <img src={book.coverUrl} className="w-full h-full object-cover" /> : <BookOpen size={20} />}
+                  {book.coverUrl ? <CoverImage src={book.coverUrl} alt="" className="w-full h-full object-cover" /> : <BookOpen size={20} />}
                </div>
                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -254,7 +251,7 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
             {/* Book Summary */}
             <div className="flex items-center gap-4 p-4 bg-canvas rounded-[1.5rem] border border-line">
                 <div className="w-16 h-24 shrink-0 bg-surface rounded-xl overflow-hidden shadow-sm border border-line-strong flex items-center justify-center text-faint">
-                    {selectedBook.coverUrl ? <img src={selectedBook.coverUrl} className="w-full h-full object-cover" /> : <BookOpen size={24} />}
+                    {selectedBook.coverUrl ? <CoverImage src={selectedBook.coverUrl} alt="" className="w-full h-full object-cover" /> : <BookOpen size={24} />}
                 </div>
                 <div className="flex-1 min-w-0">
                     <h3 className="text-lg font-extrabold text-ink line-clamp-2 leading-tight">{selectedBook.title}</h3>
@@ -369,7 +366,7 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
                             </div>
                             {photoFile ? (
                                 <div className="flex items-center gap-3 p-2 bg-canvas border border-line-strong rounded-xl">
-                                    <img src={URL.createObjectURL(photoFile)} className="w-12 h-12 rounded-lg object-cover" alt="Memory preview" />
+                                    <CoverImage src={URL.createObjectURL(photoFile)} className="w-12 h-12 rounded-lg object-cover" alt="Memory preview" />
                                     <span className="flex-1 text-xs font-bold text-muted truncate">Photo attached</span>
                                     <button onClick={() => setPhotoFile(null)} className="p-2 text-faint hover:text-danger" aria-label="Remove photo">
                                         <X size={16} />
@@ -423,5 +420,15 @@ export default function AddBookModal({ isOpen, onClose, onAdd, readers, activeRe
         {step === 1 ? renderStep1() : renderStep2()}
       </div>
     </div>
+  );
+}
+
+export default function AddBookModal(props: AddBookModalProps) {
+  if (!props.isOpen) return null;
+  return (
+    <AddBookForm
+      key={`${props.initialQuery}|${props.activeReader}|${props.readers.join('|')}`}
+      {...props}
+    />
   );
 }

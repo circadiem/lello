@@ -2,6 +2,17 @@
 
 import React, { useMemo, useState } from 'react';
 import { X, Share2, Check, BookOpen, Flame, Star, CalendarDays } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
+import type { Book, ReadingLog } from '@/lib/types';
+
+function StatTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="bg-surface/10 rounded-2xl p-4 flex flex-col gap-1 backdrop-blur-sm">
+      <div className="flex items-center gap-2 opacity-80">{icon}<span className="text-[10px] font-bold uppercase tracking-widest">{label}</span></div>
+      <p className="text-2xl font-extrabold leading-tight">{value}</p>
+    </div>
+  );
+}
 
 // Self-contained "Year in Books" recap. Pass in the raw logs + library and
 // the reader to celebrate; everything is computed here.
@@ -19,10 +30,10 @@ import { X, Share2, Check, BookOpen, Flame, Star, CalendarDays } from 'lucide-re
 //   )}
 
 interface YearInReviewProps {
-  logs: any[]; // ReadingLog[]
-  library: any[]; // Book[]
+  logs: ReadingLog[];
+  library: Book[];
   readerName: string;
-  year?: number; // defaults to current year
+  year?: number;
   onClose: () => void;
 }
 
@@ -32,7 +43,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
 
   const stats = useMemo(() => {
     // Completed reads by this reader within the year.
-    const reads = logs.filter(l => {
+    const reads = logs.filter((l): l is ReadingLog & { timestamp: string } => {
       if (l.reader_name !== readerName || !l.timestamp) return false;
       return new Date(l.timestamp).getFullYear() === y;
     });
@@ -142,13 +153,6 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
     }
   };
 
-  const StatTile = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
-    <div className="bg-surface/10 rounded-2xl p-4 flex flex-col gap-1 backdrop-blur-sm">
-      <div className="flex items-center gap-2 opacity-80">{icon}<span className="text-[10px] font-bold uppercase tracking-widest">{label}</span></div>
-      <p className="text-2xl font-extrabold leading-tight">{value}</p>
-    </div>
-  );
-
   return (
     <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4">
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} />
@@ -192,7 +196,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
                 <div className="bg-surface/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
                   <div className="w-12 h-16 bg-on-solid/15 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                     {stats.topBook.cover ? (
-                      <img src={stats.topBook.cover} className="w-full h-full object-cover" />
+                      <CoverImage src={stats.topBook.cover} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <BookOpen size={20} />
                     )}
@@ -210,7 +214,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
                 <div className="bg-surface/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
                   <div className="w-12 h-16 bg-on-solid/15 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                     {stats.favorite.cover ? (
-                      <img src={stats.favorite.cover} className="w-full h-full object-cover" />
+                      <CoverImage src={stats.favorite.cover} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <Star size={20} />
                     )}

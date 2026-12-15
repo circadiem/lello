@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Target, Save } from 'lucide-react';
 
 interface GoalAdjustmentModalProps {
@@ -11,15 +11,8 @@ interface GoalAdjustmentModalProps {
   onSave: (newGoal: number) => void;
 }
 
-export default function GoalAdjustmentModal({ isOpen, onClose, type, currentGoal, onSave }: GoalAdjustmentModalProps) {
+function GoalForm({ onClose, type, currentGoal, onSave }: GoalAdjustmentModalProps) {
   const [value, setValue] = useState(currentGoal);
-
-  // Reset value when modal opens or goal changes
-  useEffect(() => {
-    setValue(currentGoal);
-  }, [currentGoal, isOpen]);
-
-  if (!isOpen) return null;
 
   // Limits: Daily (1-10), Weekly (1-50)
   const maxVal = type === 'daily' ? 10 : 50;
@@ -89,4 +82,9 @@ export default function GoalAdjustmentModal({ isOpen, onClose, type, currentGoal
         </div>
     </div>
   );
+}
+
+export default function GoalAdjustmentModal(props: GoalAdjustmentModalProps) {
+  if (!props.isOpen) return null;
+  return <GoalForm key={`${props.type}-${props.currentGoal}`} {...props} />;
 }

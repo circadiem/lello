@@ -4,21 +4,24 @@ import React, { useState } from 'react';
 import { BookOpen, Plus, Film, MessageCircleHeart, ChevronDown, ChevronUp } from 'lucide-react';
 import ReadingChart from '@/components/ReadingChart';
 import StreakCard from '@/components/StreakCard';
+import CoverImage from '@/components/CoverImage';
 import { READ_MODES } from '@/lib/constants';
 import { isSameBookTitle } from '@/lib/adaptations-seed';
-import type { Adaptation, Quiz, QuizAttempt } from '@/lib/types';
+import { goalProgress } from '@/lib/goals';
+import type { HistoryGroupItem } from '@/hooks/useStats';
+import type { Adaptation, DisplayItem, Quiz, QuizAttempt, ReadingLog } from '@/lib/types';
 
 interface HistoryViewProps {
-  stats: { dailyCount: number; weeklyCount: number; goals: { daily: number; weekly: number }; readerLog: any[] };
+  stats: { dailyCount: number; weeklyCount: number; goals: { daily: number; weekly: number }; readerLog: ReadingLog[] };
   chartData: { day: string, count: number, isToday: boolean }[];
   streak: { current: number; longest: number };
   activeReader: string;
-  groupedHistory: { today: any[]; yesterday: any[]; week: any[]; older: any[] };
+  groupedHistory: { today: HistoryGroupItem[]; yesterday: HistoryGroupItem[]; week: HistoryGroupItem[]; older: HistoryGroupItem[] };
   adaptations?: Adaptation[];
   quizzes?: Quiz[];
   quizAttempts?: QuizAttempt[];
-  onSelectBook: (item: any) => void;
-  onQuickAdd: (e: React.MouseEvent, item: any) => void;
+  onSelectBook: (item: DisplayItem) => void;
+  onQuickAdd: (e: React.MouseEvent, item: HistoryGroupItem) => void;
   onOpenGoal: (type: 'daily' | 'weekly') => void;
 }
 
@@ -27,14 +30,16 @@ export default function HistoryView({
   adaptations = [], quizzes = [], quizAttempts = [],
   onSelectBook, onQuickAdd, onOpenGoal,
 }: HistoryViewProps) {
-    const isDailyGoalMet = stats.dailyCount >= stats.goals.daily;
-    const isWeeklyGoalMet = stats.weeklyCount >= stats.goals.weekly;
+    const dailyGoal = goalProgress(stats.dailyCount, stats.goals.daily);
+    const weeklyGoal = goalProgress(stats.weeklyCount, stats.goals.weekly);
+    const isDailyGoalMet = dailyGoal.met;
+    const isWeeklyGoalMet = weeklyGoal.met;
 
     const [feedFilter, setFeedFilter] = useState<'all' | 'memories'>('all');
     const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
     const memories = stats.readerLog
-        .filter((l: any) => l.photo_url || l.quote)
-        .sort((a: any, b: any) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+        .filter((l) => l.photo_url || l.quote)
+        .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
 
     const hasWatchedAdaptation = (bookTitle: string) =>
         adaptations.some(
@@ -51,15 +56,15 @@ export default function HistoryView({
         )
         .slice(0, 5);
 
-    const renderBookList = (items: any[], title: string) => (
+    const renderBookList = (items: HistoryGroupItem[], title: string) => (
         <div className="mb-6">
             <h3 className="text-[10px] font-extrabold tracking-widest text-faint uppercase mb-3 pl-2">{title}</h3>
             <div className="space-y-3">
-                {items.map((item: any) => (
+                {items.map((item) => (
                     <div key={item.id} className="w-full bg-surface p-4 rounded-[2rem] border border-line flex items-center justify-between shadow-sm">
                         <button onClick={() => onSelectBook(item)} className="flex items-center gap-4 flex-1 text-left">
                             <div className={`w-12 h-12 rounded-full bg-good-soft flex items-center justify-center text-good border border-good-line shadow-sm shrink-0 overflow-hidden ${item.read_mode === 'by_child' ? 'ring-2 ring-star' : ''}`}>
-                                {item.cover ? <img src={item.cover} className="w-full h-full object-cover" /> : <BookOpen size={20} />}
+                                {item.cover ? <CoverImage src={item.cover} alt="" className="w-full h-full object-cover" /> : <BookOpen size={20} />}
                             </div>
                             <div className="flex-1 min-w-0 pr-2">
                                 <p className="font-bold text-ink line-clamp-1 flex items-center gap-1.5">
@@ -100,9 +105,9 @@ export default function HistoryView({
             {feedFilter === 'memories' ? (
                 memories.length > 0 ? (
                     <div className="space-y-4">
-                        {memories.map((m: any) => (
+                        {memories.map((m) => (
                             <div key={m.id} className="bg-surface rounded-[2rem] border border-line shadow-sm overflow-hidden">
-                                {m.photo_url && <img src={m.photo_url} className="w-full aspect-[4/3] object-cover" alt="Memory" />}
+                                {m.photo_url && <CoverImage src={m.photo_url} className="w-full aspect-[4/3] object-cover" alt={`Memory from ${m.book_title}`} />}
                                 <div className="p-5">
                                     {m.quote && <p className="text-lg italic text-ink-soft leading-snug mb-3" style={{ fontFamily: 'Georgia, serif' }}>&ldquo;{m.quote}&rdquo;</p>}
                                     <p className="text-xs font-bold text-faint">{m.book_title} · {m.reader_name} · {m.timestamp ? new Date(m.timestamp).toLocaleDateString() : ''}</p>
@@ -118,12 +123,12 @@ export default function HistoryView({
             <div className="mb-6"><StreakCard current={streak.current} longest={streak.longest} readerName={activeReader} /></div>
             <div className="space-y-4 mb-8">
                 <button onClick={() => onOpenGoal('daily')} className={`w-full text-left p-6 rounded-[2.5rem] shadow-sm border transition-all duration-500 relative overflow-hidden active:scale-[0.98] ${isDailyGoalMet ? 'bg-good-solid text-on-solid border-transparent shadow-xl shadow-good-solid/15' : 'bg-surface text-ink border-line'}`}>
-                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isDailyGoalMet ? 'opacity-80' : 'text-faint'}`}>Daily Goal</p><p className="text-xl font-bold">{isDailyGoalMet ? 'Goal Achieved! ✨' : `${stats.goals.daily - stats.dailyCount} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-lg ${isDailyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.dailyCount}/{stats.goals.daily}</p></div>
-                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isDailyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isDailyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${Math.min((stats.dailyCount / stats.goals.daily) * 100, 100)}%` }} /></div>
+                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isDailyGoalMet ? 'opacity-80' : 'text-faint'}`}>Daily Goal</p><p className="text-xl font-bold">{isDailyGoalMet ? 'Goal Achieved! ✨' : `${dailyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-lg ${isDailyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.dailyCount}/{stats.goals.daily}</p></div>
+                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isDailyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isDailyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${dailyGoal.percent}%` }} /></div>
                 </button>
                 <button onClick={() => onOpenGoal('weekly')} className={`w-full text-left p-6 rounded-[2.5rem] shadow-sm border transition-all duration-500 relative overflow-hidden active:scale-[0.98] ${isWeeklyGoalMet ? 'bg-good-solid text-on-solid border-transparent shadow-xl shadow-good-solid/15' : 'bg-surface text-ink border-line'}`}>
-                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isWeeklyGoalMet ? 'opacity-80' : 'text-faint'}`}>Weekly Goal</p><p className="text-xl font-bold">{isWeeklyGoalMet ? 'Weekly Target Met! 🏆' : `${stats.goals.weekly - stats.weeklyCount} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-faint ${isWeeklyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.weeklyCount}/{stats.goals.weekly}</p></div>
-                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isWeeklyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isWeeklyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${Math.min((stats.weeklyCount / stats.goals.weekly) * 100, 100)}%` }} /></div>
+                    <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isWeeklyGoalMet ? 'opacity-80' : 'text-faint'}`}>Weekly Goal</p><p className="text-xl font-bold">{isWeeklyGoalMet ? 'Weekly Target Met! 🏆' : `${weeklyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-faint ${isWeeklyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.weeklyCount}/{stats.goals.weekly}</p></div>
+                    <div className={`mt-4 h-2 rounded-full overflow-hidden ${isWeeklyGoalMet ? 'bg-on-solid/25' : 'bg-sunken'}`}><div className={`h-full rounded-full transition-all duration-1000 ease-out ${isWeeklyGoalMet ? 'bg-on-solid' : 'bg-fill'}`} style={{ width: `${weeklyGoal.percent}%` }} /></div>
                 </button>
             </div>
             {groupedHistory.today.length > 0 && renderBookList(groupedHistory.today, 'Today')}

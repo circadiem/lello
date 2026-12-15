@@ -5,6 +5,7 @@ import { Settings, Edit3, Trash2, UserPlus, LogOut, Users, Check, Copy, Loader2 
 import { getAvatarUrl } from '@/lib/helpers';
 import { supabase } from '@/lib/supabaseClient';
 import ThemeToggle from '@/components/ThemeToggle';
+import CoverImage from '@/components/CoverImage';
 
 interface ParentDashboardProps {
   readers: string[];
@@ -50,7 +51,7 @@ export default function ParentDashboard({
       <div className="animate-in fade-in zoom-in-95 duration-300 pb-20">
           <div className="flex items-center gap-4 py-6 mb-4">
              <div className="w-12 h-12 rounded-2xl bg-fill flex items-center justify-center text-on-fill"><Settings size={24} /></div>
-             <div><h1 className="text-2xl font-extrabold text-ink tracking-tight">Parent's Corner</h1><p className="text-xs text-muted font-bold uppercase tracking-widest">Admin Dashboard</p></div>
+             <div><h1 className="text-2xl font-extrabold text-ink tracking-tight">Parent&apos;s Corner</h1><p className="text-xs text-muted font-bold uppercase tracking-widest">Admin Dashboard</p></div>
           </div>
           <div className="space-y-6">
               <section className="bg-surface p-6 rounded-[2.5rem] border border-line shadow-sm">
@@ -65,7 +66,7 @@ export default function ParentDashboard({
                           <div key={kid} className="p-4 bg-canvas rounded-3xl border border-line">
                               <div className="flex items-center justify-between mb-4">
                                   <div className="flex items-center gap-3">
-                                      <button onClick={() => onOpenAvatar(kid)} className="relative group"><img src={getAvatarUrl(kid, readerAvatars)} className="w-10 h-10 rounded-full bg-surface shadow-sm object-cover" /><div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Edit3 size={12} className="text-on-solid" /></div></button>
+                                      <button onClick={() => onOpenAvatar(kid)} className="relative group" aria-label={`Change ${kid}'s avatar`}><CoverImage src={getAvatarUrl(kid, readerAvatars)} alt="" className="w-10 h-10 rounded-full bg-surface shadow-sm object-cover" /><div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Edit3 size={12} className="text-on-solid" /></div></button>
                                       <span className="font-bold text-ink text-lg">{kid}</span>
                                   </div>
                                   {readers.length > 0 && kid !== readers[readers.length - 1] && <button onClick={() => onDeleteChild(kid)} className="p-2 text-faint hover:text-danger hover:bg-danger-soft rounded-full transition-all"><Trash2 size={18} /></button>}

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, UserPlus, Check } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
 
 interface AddChildModalProps {
   isOpen: boolean;
@@ -12,17 +13,9 @@ interface AddChildModalProps {
 
 const AVATAR_OPTIONS = ['1.png', '2.png', '3.png', '4.png', '5.png', '6.png'];
 
-export default function AddChildModal({ isOpen, onClose, onAdd, existingNames }: AddChildModalProps) {
+function AddChildForm({ onClose, onAdd, existingNames }: AddChildModalProps) {
   const [name, setName] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
-
-  // Reset when opening
-  useEffect(() => {
-    if(isOpen) {
-        setName('');
-        setSelectedAvatar(null);
-    }
-  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,8 +26,6 @@ export default function AddChildModal({ isOpen, onClose, onAdd, existingNames }:
         alert("Name required or already exists.");
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -68,7 +59,7 @@ export default function AddChildModal({ isOpen, onClose, onAdd, existingNames }:
                             onClick={() => setSelectedAvatar(fileName)}
                             className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all ${selectedAvatar === fileName ? 'border-good ring-2 ring-good-line' : 'border-line hover:border-line-strong'}`}
                         >
-                            <img src={`/avatars/${fileName}`} className="w-full h-full object-cover" />
+                            <CoverImage src={`/avatars/${fileName}`} alt="" className="w-full h-full object-cover" />
                             {selectedAvatar === fileName && (
                                 <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center">
                                     <div className="w-4 h-4 bg-good-solid rounded-full flex items-center justify-center"><Check size={10} className="text-on-solid" strokeWidth={4} /></div>
@@ -87,4 +78,9 @@ export default function AddChildModal({ isOpen, onClose, onAdd, existingNames }:
       </div>
     </div>
   );
+}
+
+export default function AddChildModal(props: AddChildModalProps) {
+  if (!props.isOpen) return null;
+  return <AddChildForm key="open" {...props} />;
 }

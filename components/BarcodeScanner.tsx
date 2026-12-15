@@ -4,6 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { DecodeHintType, BarcodeFormat } from '@zxing/library';
 import { X, Loader2, ScanBarcode, AlertCircle } from 'lucide-react';
+import { errorName } from '@/lib/errors';
+
+interface FocusConstraint extends MediaTrackConstraintSet {
+  focusMode?: string;
+}
+interface FocusCapabilities extends MediaTrackCapabilities {
+  focusMode?: string[];
+}
 
 interface BarcodeScannerProps {
   isOpen: boolean;
@@ -22,10 +30,14 @@ function looksLikeIsbn(code: string): boolean {
   return false;
 }
 
-export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeScannerProps) {
+function ScannerSession({ onClose, onDetected }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const handledRef = useRef(false); // guards against double-fire
+  const onDetectedRef = useRef(onDetected);
+  useEffect(() => {
+    onDetectedRef.current = onDetected;
+  }, [onDetected]);
   const [status, setStatus] = useState<'starting' | 'scanning' | 'error'>('starting');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -44,10 +56,7 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
   };
 
   useEffect(() => {
-    if (!isOpen) return;
     handledRef.current = false;
-    setStatus('starting');
-    setErrorMsg('');
 
     const hints = new Map();
     hints.set(DecodeHintType.POSSIBLE_FORMATS, BOOK_FORMATS);
@@ -70,7 +79,7 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
               width: { ideal: 1920 },
               height: { ideal: 1080 },
               // Non-standard but honored on many Android devices; ignored elsewhere.
-              advanced: [{ focusMode: 'continuous' } as any],
+              advanced: [{ focusMode: 'continuous' } as FocusConstraint],
             },
           },
           videoRef.current!,
@@ -81,7 +90,7 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
             handledRef.current = true;
             const digits = text.replace(/[^0-9]/g, '');
             stopCamera();
-            onDetected(digits);
+            onDetectedRef.current(digits);
           }
         );
         if (cancelled) {
@@ -95,10 +104,10 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
         try {
           const track = (videoRef.current?.srcObject as MediaStream | null)
             ?.getVideoTracks?.()[0];
-          const caps: any = track?.getCapabilities?.();
+          const caps = track?.getCapabilities?.() as FocusCapabilities | undefined;
           if (track && caps?.focusMode?.includes?.('continuous')) {
             await track.applyConstraints({
-              advanced: [{ focusMode: 'continuous' } as any],
+              advanced: [{ focusMode: 'continuous' } as FocusConstraint],
             });
           }
         } catch {
@@ -106,11 +115,12 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
         }
 
         setStatus('scanning');
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Scanner error:', err);
-        if (err?.name === 'NotAllowedError') {
+        const name = errorName(err);
+        if (name === 'NotAllowedError') {
           setErrorMsg('Camera permission was denied. Enable it in your browser settings and try again.');
-        } else if (err?.name === 'NotFoundError') {
+        } else if (name === 'NotFoundError') {
           setErrorMsg('No camera was found on this device.');
         } else if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
           setErrorMsg('The camera only works over HTTPS. Open the deployed (https) site rather than a local IP.');
@@ -125,10 +135,9 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
       cancelled = true;
       stopCamera();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, []);
 
-  if (!isOpen) return null;
+  // Session stays mounted only while the sheet is open.
 
   const handleClose = () => {
     stopCamera();
@@ -201,4 +210,9 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
       )}
     </div>
   );
+}
+
+export default function BarcodeScanner(props: BarcodeScannerProps) {
+  if (!props.isOpen) return null;
+  return <ScannerSession {...props} />;
 }
