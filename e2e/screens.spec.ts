@@ -49,5 +49,39 @@ for (const scheme of schemes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', next.toLowerCase());
       await shot('settings');
     });
+
+    test('shows re-auth, export, and a signed memory photo', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.removeItem('lello-theme');
+        localStorage.setItem(
+          'lello:pin:demo-household',
+          JSON.stringify({ hash: 'unused', salt: 'unused' }),
+        );
+      });
+      const shot = (name: string) => page.screenshot({ path: `screenshots/${name}-${scheme}.png` });
+
+      await page.goto('/?demo=1');
+      await page.getByRole('button', { name: 'Activity' }).click();
+      await page.getByRole('button', { name: 'Memories' }).click();
+      const memory = page.getByRole('img', { name: 'Memory from Moss and the Midnight Train' });
+      await expect(memory).toBeVisible();
+      await expect(memory).toHaveAttribute('src', /token=/);
+      await shot('memory');
+
+      await page.goto('/?demo=1&as=parent');
+      await page.getByRole('button', { name: 'Delete account data' }).click();
+      await expect(page.getByRole('heading', { name: 'Delete account data' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Export JSON' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+      await shot('delete-account');
+
+      await page.goto('/?demo=1');
+      await page.getByRole('button', { name: 'Reader menu' }).click();
+      await page.getByRole('button', { name: 'Grown-ups' }).click();
+      await page.getByRole('button', { name: 'Forgot PIN?' }).click();
+      await expect(page.getByRole('heading', { name: "Confirm it's you" })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send me a reset email' })).toBeVisible();
+      await shot('reauth');
+    });
   });
 }

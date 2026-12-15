@@ -37,6 +37,10 @@ import { useStats } from '@/hooks/useStats';
 import LandingPage from '@/components/LandingPage';
 import ThemeToggle from '@/components/ThemeToggle';
 import AdaptationMatchPrompt from '@/components/AdaptationMatchPrompt';
+import ConfirmDialog, { type ConfirmOptions } from '@/components/ConfirmDialog';
+import ReauthDialog from '@/components/ReauthDialog';
+import { booksToCsv, exportJson, logsToCsv } from '@/lib/exportData';
+import { downloadText } from '@/lib/downloadText';
 import BottomNav from '@/components/BottomNav';
 import ParentDashboard from '@/components/views/ParentDashboard';
 import HistoryView from '@/components/views/HistoryView';
@@ -106,6 +110,8 @@ export default function Home() {
 
   // Lightweight feedback for failed writes + milestone celebrations.
   const [toast, setToast] = useState<string | null>(null);
+  const [confirmRequest, setConfirmRequest] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
+  const [reauthOpen, setReauthOpen] = useState(false);
   const [matchPrompt, setMatchPrompt] = useState<AdaptationOffer | null>(null);
   const [savingMatch, setSavingMatch] = useState(false);
   const [householdReload, setHouseholdReload] = useState(0);
@@ -265,14 +271,24 @@ export default function Home() {
       else { showToast('Parent PIN updated.'); }
   };
   const handleChangePin = () => { setPinIntent('change'); setPinModalOpen(true); };
-  const handleForgotPin = async () => {
+  const askConfirm = (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+          setConfirmRequest({ ...options, resolve });
+      });
+  const settleConfirm = (ok: boolean) => {
+      confirmRequest?.resolve(ok);
+      setConfirmRequest(null);
+  };
+  const handleForgotPin = () => {
       if (!session?.user?.email) return;
-      const pw = prompt('Enter your account password to reset your PIN:');
-      if (!pw) return;
-      const { error } = await supabase.auth.signInWithPassword({ email: session.user.email, password: pw });
-      if (error) { showToast('Incorrect password.'); return; }
+      setReauthOpen(true);
+  };
+  const handleReauthenticated = () => {
+      if (!session) return;
       clearStoredPin(session.user.id);
-      setPinEpoch((n) => n + 1); // modal re-renders into "set" mode so they pick a new PIN
+      setPinEpoch((n) => n + 1);
+      setReauthOpen(false);
+      showToast('Password confirmed. Choose a new PIN.');
   };
   const handleAddChildClick = () => setChildModalOpen(true);
   const handleSaveChild = async (name: string, avatar: string | null) => {
@@ -291,7 +307,13 @@ export default function Home() {
   };
   const handleDeleteChild = async (name: string) => {
       if (!session) return;
-      if (!confirm(`Remove ${name}? This also permanently deletes their reading history. This cannot be undone.`)) return;
+      const ok = await askConfirm({
+          title: `Remove ${name}?`,
+          body: 'This also permanently deletes their reading history. This cannot be undone.',
+          confirmLabel: 'Remove',
+          tone: 'danger',
+      });
+      if (!ok) return;
       const newReaders = readers.filter(r => r !== name);
       const newGoals = { ...readerGoals }; delete newGoals[name];
       const newAvatars = { ...readerAvatars }; delete newAvatars[name];
@@ -309,10 +331,33 @@ export default function Home() {
       await supabase.from('reading_logs').delete().eq('reader_name', name);
       await supabase.from('quiz_attempts').delete().eq('reader_name', name);
   };
-  const handleResetApp = async () => {
+  const handleExport = (kind: 'json' | 'csv') => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      switch (kind) {
+          case 'json':
+              downloadText(`lello-${stamp}.json`, exportJson(library, logs, new Date().toISOString()), 'application/json');
+              return;
+          case 'csv':
+              downloadText(`lello-books-${stamp}.csv`, booksToCsv(library), 'text/csv');
+              downloadText(`lello-logs-${stamp}.csv`, logsToCsv(logs), 'text/csv');
+              return;
+          default: {
+              const unexpected: never = kind;
+              return unexpected;
+          }
+      }
+  };
+  const handleDeleteAccountData = async () => {
       if (!session) return;
-      if (!confirm("WARNING: This permanently deletes your library, all reading history, and family profiles. This cannot be undone.")) return;
+      if (session.user.id === DEMO_USER_ID) {
+          showToast('This preview does not delete anything.');
+          return;
+      }
       const uid = session.user.id;
+      const { data: files } = await supabase.storage.from('memories').list(uid);
+      if (files && files.length > 0) {
+          await supabase.storage.from('memories').remove(files.map((file) => `${uid}/${file.name}`));
+      }
       // Wipe data, then the profile (so the next sign-in starts fresh at onboarding).
       await supabase.from('quiz_attempts').delete().eq('user_id', uid);
       await supabase.from('quizzes').delete().eq('user_id', uid);
@@ -342,9 +387,11 @@ export default function Home() {
          (b.author || '').trim().toLowerCase() === (book.author || '').trim().toLowerCase())
     );
     if (dupe) {
-        const addAnyway = confirm(
-            `"${book.title}" is already in your library. Add another copy anyway?\n\n(Tip: open the book from your Library to log a read instead.)`
-        );
+        const addAnyway = await askConfirm({
+            title: 'Already in your library',
+            body: `"${book.title}" is already in your library. Add another copy anyway? Open the book from your Library to log a read instead.`,
+            confirmLabel: 'Add another copy',
+        });
         if (!addAnyway) return;
     }
 
@@ -514,7 +561,13 @@ export default function Home() {
   };
 
   const handleRemoveBook = async (id: number | string) => {
-      if (!confirm("Delete this reading log entry?")) return;
+      const ok = await askConfirm({
+          title: 'Delete this reading log?',
+          body: 'This removes that one entry. The book stays in your library.',
+          confirmLabel: 'Delete',
+          tone: 'danger',
+      });
+      if (!ok) return;
       // Optimistic Delete
       setLogs(prev => prev.filter(i => i.id !== id));
       setSelectedBook(null);
@@ -524,7 +577,13 @@ export default function Home() {
 
   const handleDeleteAsset = async (id: string | number, title: string) => {
       if (!session) return;
-      if (!confirm(`Remove "${title}" from your library?`)) return;
+      const ok = await askConfirm({
+          title: `Remove "${title}"?`,
+          body: 'This takes the book off your library shelf.',
+          confirmLabel: 'Remove',
+          tone: 'danger',
+      });
+      if (!ok) return;
       // Resolve the library row by id (opened from Library) or by title
       // (opened from a log-derived card, where id may be a log id).
       const libBook = library.find(b => b.id === id) || library.find(b => b.title === title);
@@ -879,7 +938,13 @@ export default function Home() {
   };
 
   const handleDeleteAdaptation = async (adaptation: Adaptation) => {
-      if (!confirm(`Remove "${adaptation.title}" from adaptations?`)) return;
+      const ok = await askConfirm({
+          title: `Remove "${adaptation.title}"?`,
+          body: 'This drops it from Read Then Watch. The book stays.',
+          confirmLabel: 'Remove',
+          tone: 'danger',
+      });
+      if (!ok) return;
       setAdaptations(cur => cur.filter(a => a.id !== adaptation.id));
       const { error } = await supabase.from('adaptations').delete().eq('id', adaptation.id);
       if (error) {
@@ -943,7 +1008,13 @@ export default function Home() {
   };
 
   const handleCancelReading = async (logId: string | number) => {
-      if (!confirm('Stop tracking this chapter book? This removes the in-progress entry.')) return;
+      const ok = await askConfirm({
+          title: 'Stop tracking this chapter book?',
+          body: 'This removes the in-progress entry.',
+          confirmLabel: 'Stop tracking',
+          tone: 'danger',
+      });
+      if (!ok) return;
       setLogs(prev => prev.filter(l => l.id !== logId));
       await supabase.from('reading_logs').delete().eq('id', logId);
   };
@@ -1058,12 +1129,13 @@ export default function Home() {
         <button
             onClick={() => setScannerOpen(true)}
             className="p-2 hover:bg-sunken rounded-2xl active:scale-90"
+            aria-label="Scan a barcode"
         >
             <ScanBarcode size={28} className="text-ink" />
         </button>
         <div className="flex items-center gap-3">
             <div className="relative">
-                <button onClick={() => setShowReaderMenu(!showReaderMenu)} className="w-10 h-10 rounded-full overflow-hidden border-2 border-surface shadow-sm ring-1 ring-line-strong active:scale-90 transition-transform">
+                <button onClick={() => setShowReaderMenu(!showReaderMenu)} className="w-10 h-10 rounded-full overflow-hidden border-2 border-surface shadow-sm ring-1 ring-line-strong active:scale-90 transition-transform" aria-label="Reader menu">
                     {/* Fixed Avatar Crash by using safe helper */}
                     <CoverImage
                         src={getAvatarUrl(activeReader, readerAvatars)}
@@ -1104,7 +1176,9 @@ export default function Home() {
             onAddChild={handleAddChildClick}
             onShowYearReview={() => setShowYearReview(true)}
             onChangePin={handleChangePin}
-            onResetApp={handleResetApp}
+            onExportJson={() => handleExport('json')}
+            onExportCsv={() => handleExport('csv')}
+            onDeleteAccountData={() => { void handleDeleteAccountData(); }}
             onLogout={handleLogout}
             onExitParentMode={() => setActiveReader(readers[0] || 'Leo')}
           />
@@ -1154,6 +1228,7 @@ export default function Home() {
             <button 
                 onClick={() => { setScanQuery(''); setAddModalOpen(true); }}
                 className="pointer-events-auto bg-fill text-on-fill px-8 py-4 rounded-full font-bold shadow-2xl flex items-center gap-2 active:scale-95 transition-transform hover:bg-fill-hover"
+                aria-label="Add a book"
             >
                 <Plus size={20} strokeWidth={3} />
                 <span>Add</span>
@@ -1163,7 +1238,7 @@ export default function Home() {
             <button
                 onClick={() => setMagicLogOpen(true)}
                 className="pointer-events-auto w-14 h-14 rounded-full bg-magic text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-good-solid/20"
-                aria-label="Quick log"
+                aria-label="Magic Log"
             >
                 <Wand2 size={22} />
             </button>
@@ -1172,7 +1247,7 @@ export default function Home() {
             <button
                 onClick={() => setDiscoverOpen(true)}
                 className="pointer-events-auto w-14 h-14 rounded-full bg-discover text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-info-solid/20"
-                aria-label="Discover books"
+                aria-label="Discover"
             >
                 <Sparkles size={24} />
             </button>
@@ -1288,6 +1363,24 @@ export default function Home() {
         onSet={onPinSet}
         onForgot={handleForgotPin}
     />
+    {reauthOpen && session?.user?.email && (
+        <ReauthDialog
+            email={session.user.email}
+            preview={session.user.id === DEMO_USER_ID}
+            onClose={() => setReauthOpen(false)}
+            onVerified={handleReauthenticated}
+        />
+    )}
+    {confirmRequest && (
+        <ConfirmDialog
+            title={confirmRequest.title}
+            body={confirmRequest.body}
+            confirmLabel={confirmRequest.confirmLabel}
+            tone={confirmRequest.tone}
+            onConfirm={() => settleConfirm(true)}
+            onCancel={() => settleConfirm(false)}
+        />
+    )}
     <AddChildModal isOpen={isChildModalOpen} onClose={() => setChildModalOpen(false)} onAdd={handleSaveChild} existingNames={readers} />
     <AvatarModal isOpen={isAvatarModalOpen} onClose={() => setAvatarModalOpen(false)} onSave={handleSaveAvatar} currentAvatar={editingAvatarFor ? readerAvatars[editingAvatarFor] : null} name={editingAvatarFor || ''} />
     <DiscoverModal 

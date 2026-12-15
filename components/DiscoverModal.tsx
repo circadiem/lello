@@ -87,7 +87,7 @@ export default function DiscoverModal({ isOpen, onClose, onAddBook }: DiscoverMo
                         </div>
                         <span className="font-extrabold text-ink tracking-tight">AI Librarian</span>
                     </div>
-                    <button onClick={onClose} className="p-2 bg-sunken rounded-full text-faint hover:bg-sunken transition-colors">
+                    <button onClick={onClose} className="p-2 bg-sunken rounded-full text-faint hover:bg-sunken transition-colors" aria-label="Close">
                         <X size={18} />
                     </button>
                 </div>

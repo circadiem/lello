@@ -6,6 +6,8 @@ import { getAvatarUrl } from '@/lib/helpers';
 import { supabase } from '@/lib/supabaseClient';
 import ThemeToggle from '@/components/ThemeToggle';
 import CoverImage from '@/components/CoverImage';
+import DeleteAccountDialog from '@/components/DeleteAccountDialog';
+import { booksLabel } from '@/lib/plurals';
 
 interface ParentDashboardProps {
   readers: string[];
@@ -17,7 +19,9 @@ interface ParentDashboardProps {
   onAddChild: () => void;
   onShowYearReview: () => void;
   onChangePin: () => void;
-  onResetApp: () => void;
+  onExportJson: () => void;
+  onExportCsv: () => void;
+  onDeleteAccountData: () => void;
   onLogout: () => void;
   onExitParentMode: () => void;
 }
@@ -25,12 +29,13 @@ interface ParentDashboardProps {
 export default function ParentDashboard({
   readers, readerAvatars, readerGoals,
   onOpenAvatar, onDeleteChild, onUpdateChildGoal, onAddChild,
-  onShowYearReview, onChangePin, onResetApp, onLogout, onExitParentMode,
+  onShowYearReview, onChangePin, onExportJson, onExportCsv, onDeleteAccountData, onLogout, onExitParentMode,
 }: ParentDashboardProps) {
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const handleInvite = async () => {
     setInviteLoading(true);
@@ -69,9 +74,9 @@ export default function ParentDashboard({
                                       <button onClick={() => onOpenAvatar(kid)} className="relative group" aria-label={`Change ${kid}'s avatar`}><CoverImage src={getAvatarUrl(kid, readerAvatars)} alt="" className="w-10 h-10 rounded-full bg-surface shadow-sm object-cover" /><div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Edit3 size={12} className="text-on-solid" /></div></button>
                                       <span className="font-bold text-ink text-lg">{kid}</span>
                                   </div>
-                                  {readers.length > 0 && kid !== readers[readers.length - 1] && <button onClick={() => onDeleteChild(kid)} className="p-2 text-faint hover:text-danger hover:bg-danger-soft rounded-full transition-all"><Trash2 size={18} /></button>}
+                                  {readers.length > 0 && kid !== readers[readers.length - 1] && <button onClick={() => onDeleteChild(kid)} className="p-2 text-faint hover:text-danger hover:bg-danger-soft rounded-full transition-all" aria-label={`Remove ${kid}`}><Trash2 size={18} /></button>}
                               </div>
-                              {readers.length > 0 && kid !== readers[readers.length - 1] && (<div className="space-y-3 pl-14"><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>DAILY GOAL</span><span className="text-ink">{(readerGoals[kid] || readerGoals['default']).daily} books</span></div><input type="range" min="1" max="10" value={(readerGoals[kid] || readerGoals['default']).daily} onChange={(e) => onUpdateChildGoal(kid, 'daily', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>WEEKLY GOAL</span><span className="text-ink">{(readerGoals[kid] || readerGoals['default']).weekly} books</span></div><input type="range" min="5" max="50" step="1" value={(readerGoals[kid] || readerGoals['default']).weekly} onChange={(e) => onUpdateChildGoal(kid, 'weekly', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div></div>)}
+                              {readers.length > 0 && kid !== readers[readers.length - 1] && (<div className="space-y-3 pl-14"><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>DAILY GOAL</span><span className="text-ink">{booksLabel((readerGoals[kid] || readerGoals['default']).daily)}</span></div><input type="range" min="1" max="10" value={(readerGoals[kid] || readerGoals['default']).daily} onChange={(e) => onUpdateChildGoal(kid, 'daily', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div><div><div className="flex justify-between text-xs font-bold text-faint mb-1"><span>WEEKLY GOAL</span><span className="text-ink">{booksLabel((readerGoals[kid] || readerGoals['default']).weekly)}</span></div><input type="range" min="5" max="50" step="1" value={(readerGoals[kid] || readerGoals['default']).weekly} onChange={(e) => onUpdateChildGoal(kid, 'weekly', parseInt(e.target.value))} className="w-full accent-fill h-2 bg-sunken rounded-lg appearance-none cursor-pointer" /></div></div>)}
                           </div>
                       ))}
                       <button onClick={onAddChild} className="w-full py-4 border-2 border-dashed border-line-strong rounded-2xl text-faint font-bold flex items-center justify-center gap-2 hover:border-line-strong hover:text-muted transition-all active:scale-95"><UserPlus size={18} /><span>Add Child</span></button>
@@ -91,7 +96,7 @@ export default function ParentDashboard({
                           <p className="text-xs font-bold text-good mb-2">Share this code with your partner — it expires in 7 days.</p>
                           <div className="flex items-center gap-2">
                               <div className="flex-1 bg-surface border border-good-line rounded-xl py-3 text-center font-mono-tabular font-extrabold text-2xl tracking-[0.3em] text-ink">{inviteCode}</div>
-                              <button onClick={copyCode} className="w-12 h-12 rounded-xl bg-fill text-on-fill flex items-center justify-center active:scale-95 transition-transform shrink-0">{copied ? <Check size={18} /> : <Copy size={18} />}</button>
+                              <button onClick={copyCode} className="w-12 h-12 rounded-xl bg-fill text-on-fill flex items-center justify-center active:scale-95 transition-transform shrink-0" aria-label={copied ? 'Copied' : 'Copy invite code'}>{copied ? <Check size={18} /> : <Copy size={18} />}</button>
                           </div>
                           <p className="text-[11px] text-muted font-medium mt-2">When they sign up, they choose “Join with an invite code” and enter this.</p>
                       </div>
@@ -106,9 +111,22 @@ export default function ParentDashboard({
               <section className="bg-surface p-6 rounded-[2.5rem] border border-line shadow-sm">
                   <h3 className="text-[10px] font-extrabold tracking-widest text-faint uppercase mb-4">System</h3>
                   <button onClick={onChangePin} className="w-full py-3 bg-sunken text-ink font-bold rounded-xl text-sm hover:bg-sunken transition-colors mb-2">Change Parent PIN</button>
-                  <button onClick={onResetApp} className="w-full py-3 bg-danger-soft text-danger font-bold rounded-xl text-sm hover:bg-danger-soft transition-colors">Factory Reset App</button>
-                  <button onClick={onLogout} className="w-full py-3 bg-sunken text-ink font-bold rounded-xl text-sm hover:bg-sunken transition-colors mt-2">Log Out</button>
+                  <button onClick={onLogout} className="w-full py-3 bg-sunken text-ink font-bold rounded-xl text-sm hover:bg-sunken transition-colors">Log Out</button>
               </section>
+              <section className="bg-surface p-6 rounded-[2.5rem] border border-danger-line shadow-sm">
+                  <h3 className="text-[10px] font-extrabold tracking-widest text-danger uppercase mb-2">Your data</h3>
+                  <p className="text-sm text-muted font-medium mb-4">Export is a copy of your books and reading logs. Delete is separate from log out.</p>
+                  <button onClick={() => setDeleteOpen(true)} className="w-full py-3 bg-sunken text-ink font-bold rounded-xl text-sm mb-2">Export my data</button>
+                  <button onClick={() => setDeleteOpen(true)} className="w-full py-3 bg-danger-soft text-danger font-bold rounded-xl text-sm">Delete account data</button>
+              </section>
+              {deleteOpen && (
+                <DeleteAccountDialog
+                  onClose={() => setDeleteOpen(false)}
+                  onExportJson={onExportJson}
+                  onExportCsv={onExportCsv}
+                  onConfirmDelete={() => { setDeleteOpen(false); onDeleteAccountData(); }}
+                />
+              )}
               <button onClick={onExitParentMode} className="w-full py-4 bg-fill text-on-fill font-bold rounded-[2rem] shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"><LogOut size={18} /><span>Exit Parent Mode</span></button>
           </div>
       </div>
