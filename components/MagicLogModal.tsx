@@ -122,7 +122,7 @@ function MagicLogForm({ onClose, readers, onLogged }: MagicLogModalProps) {
             </div>
             <span className="font-extrabold text-ink tracking-tight">Quick Log</span>
           </div>
-          <button onClick={onClose} className="p-2 bg-sunken rounded-full text-faint hover:bg-sunken transition-colors">
+          <button onClick={onClose} className="p-2 bg-sunken rounded-full text-faint hover:bg-sunken transition-colors" aria-label="Close">
             <X size={18} />
           </button>
         </div>

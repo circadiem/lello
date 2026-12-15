@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabaseClient';
 
 // Downscale + re-encode to JPEG (handles iPhone HEIC via canvas), upload to the
-// `memories` bucket, return the public URL. On decode failure (some HEIC files
-// reject on older Safari), fall back to uploading the original bytes unmodified.
+// private `memories` bucket, and return the object path. Callers store that
+// path; the screen signs a short-lived URL when it paints the photo. On decode
+// failure (some HEIC files reject on older Safari), fall back to uploading the
+// original bytes unmodified.
 export async function uploadMemoryPhoto(file: File, userId: string): Promise<string> {
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
 
@@ -27,5 +29,5 @@ export async function uploadMemoryPhoto(file: File, userId: string): Promise<str
 
   const { error } = await supabase.storage.from('memories').upload(path, blob, { contentType });
   if (error) throw error;
-  return supabase.storage.from('memories').getPublicUrl(path).data.publicUrl;
+  return path;
 }

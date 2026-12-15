@@ -158,7 +158,7 @@ function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQue
                />
                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" size={20} />
              </div>
-             <button onClick={() => searchBooks(query)} disabled={loading} className="bg-fill text-on-fill p-4 rounded-2xl hover:bg-fill-hover transition-colors disabled:opacity-70">
+             <button onClick={() => searchBooks(query)} disabled={loading} className="bg-fill text-on-fill p-4 rounded-2xl hover:bg-fill-hover transition-colors disabled:opacity-70" aria-label="Search">
                 {loading ? <Loader2 className="animate-spin" /> : <Search />}
              </button>
            </div>
@@ -412,7 +412,7 @@ function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQue
         {/* Header */}
         <div className="px-6 py-4 border-b border-line flex justify-between items-center bg-surface sticky top-0 z-20">
           <h2 className="text-xl font-extrabold text-ink tracking-tight">{step === 1 ? 'Add Book' : 'Confirm'}</h2>
-          <button onClick={onClose} className="p-2 bg-sunken rounded-full text-muted hover:bg-sunken transition-colors">
+          <button onClick={onClose} className="p-2 bg-sunken rounded-full text-muted hover:bg-sunken transition-colors" aria-label="Close">
             <X size={20} />
           </button>
         </div>

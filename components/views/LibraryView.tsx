@@ -108,10 +108,13 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                         className="px-4 py-2 bg-info-soft text-info rounded-full text-xs font-bold uppercase tracking-wide flex items-center gap-2 active:scale-95 transition-all"
                     >
                         {copied ? <Check size={14} /> : <Share2 size={14} />}
-                        {copied ? 'Copied!' : 'Share'}
+                        {copied ? 'Copied!' : 'Share wish list'}
                     </button>
                 )}
             </div>
+            {filter === 'wishlist' && (
+                <p className="text-sm font-medium text-muted -mt-2 mb-4">This link shows wish-list books and first names.</p>
+            )}
 
             <div className="flex items-center gap-2 overflow-x-auto pb-4 -mx-6 px-6 no-scrollbar">
                 {filters.map(f => (

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Target, Save } from 'lucide-react';
+import { booksLabel } from '@/lib/plurals';
 
 interface GoalAdjustmentModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ function GoalForm({ onClose, type, currentGoal, onSave }: GoalAdjustmentModalPro
                 <button 
                     onClick={onClose} 
                     className="p-2 bg-sunken rounded-full text-muted hover:bg-sunken transition-colors"
+                    aria-label="Close"
                 >
                     <X size={20} />
                 </button>
@@ -51,7 +53,7 @@ function GoalForm({ onClose, type, currentGoal, onSave }: GoalAdjustmentModalPro
                     </span>
                 </div>
                 <span className="text-faint font-bold text-sm uppercase tracking-wide mt-2">
-                    books per {type === 'daily' ? 'day' : 'week'}
+                    {booksLabel(value)} per {type === 'daily' ? 'day' : 'week'}
                 </span>
             </div>
 

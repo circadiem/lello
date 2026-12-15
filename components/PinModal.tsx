@@ -125,7 +125,7 @@ function PinForm({
           >
             0
           </button>
-          <button onClick={handleDelete} className="aspect-square flex items-center justify-center rounded-full text-faint hover:text-on-solid transition-colors active:scale-90">
+          <button onClick={handleDelete} className="aspect-square flex items-center justify-center rounded-full text-faint hover:text-on-solid transition-colors active:scale-90" aria-label="Delete digit">
             <Delete size={24} />
           </button>
         </div>

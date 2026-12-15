@@ -102,7 +102,7 @@ npm run verify:screens   # Tablet screenshots, light and dark, demo data
 
 `npm run lint`, `npm run typecheck`, and `npm test` do not need a Supabase project. GitHub Actions runs those plus `npm run build` on every pull request and on pushes to `main`, with dummy public env vars.
 
-`npm run verify:screens` starts the dev server (or reuses one already on port 3000) and walks the landing page, Home, Library, a book that has an adaptation, the quiz, Activity, and the Parent's Corner theme toggle. It uses the in-memory demo family at `/?demo=1` (Rowan, Nell, Grown-ups), so no Supabase keys are required. The browser is the installed Chrome. Screenshots are written to `screenshots/`, which is gitignored. Attach the shots that show your change to the pull request.
+`npm run verify:screens` starts the dev server (or reuses one already on port 3000) and walks the landing page, Home, Library, a book that has an adaptation, the quiz, Activity, and the Parent's Corner theme toggle. A second pass, still on the demo family, screenshots a memory photo (signed in demo to a local illustration), the delete/export dialog, and the password re-auth dialog, in light and dark. It uses `/?demo=1` (Rowan, Nell, Grown-ups), so no Supabase keys are required. The browser is the installed Chrome. Screenshots are written to `screenshots/`, which is gitignored. Attach the shots that show your change to the pull request.
 
 See `AGENTS.md` for the same checklist.
 
@@ -112,7 +112,7 @@ Lello deploys cleanly to [Vercel](https://vercel.com):
 
 1. Import the repository into Vercel.
 2. Add the environment variables from `.env.example` in Project Settings.
-3. Ensure your Supabase migrations have been applied to the target Supabase project.
+3. Ensure your Supabase migrations have been applied to the target Supabase project. Run `08_private_memories.sql` only after production is serving signed photo URLs. See `docs/LAUNCH_CHECKLIST.md` for the Site URL, the redirect allow list, and a production reset-email test.
 
 ## Privacy & Security Notes
 

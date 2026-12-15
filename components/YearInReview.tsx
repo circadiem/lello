@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { X, Share2, Check, BookOpen, Flame, Star, CalendarDays } from 'lucide-react';
+import { booksLabel, countLabel } from '@/lib/plurals';
 import CoverImage from '@/components/CoverImage';
 import type { Book, ReadingLog } from '@/lib/types';
 
@@ -124,7 +125,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
   const shareText = useMemo(() => {
     const lines = [
       `📚 ${readerName}'s ${y} in Books (Lello)`,
-      `${stats.totalReads} reads across ${stats.uniqueTitles} books`,
+      `${countLabel(stats.totalReads, 'read')} across ${booksLabel(stats.uniqueTitles)}`,
     ];
     if (stats.topBook) lines.push(`Most read: "${stats.topBook.title}" (${stats.topBook.count}x)`);
     if (stats.favorite) lines.push(`Favorite: "${stats.favorite.title}" ${'⭐'.repeat(stats.favorite.rating)}`);
@@ -187,7 +188,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
               <div className="text-center mb-6">
                 <p className="text-7xl font-extrabold leading-none tracking-tight">{stats.totalReads}</p>
                 <p className="text-sm font-bold opacity-80 mt-2">
-                  reads across {stats.uniqueTitles} {stats.uniqueTitles === 1 ? 'book' : 'books'}
+                  reads across {booksLabel(stats.uniqueTitles)}
                 </p>
               </div>
 

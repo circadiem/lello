@@ -27,7 +27,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar, na
       <div className="relative w-full max-w-sm bg-surface rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
         <div className="p-6 border-b border-line flex justify-between items-center">
           <h2 className="text-lg font-extrabold text-ink">Edit {name}</h2>
-          <button onClick={onClose} className="p-2 bg-canvas rounded-full hover:bg-sunken"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 bg-canvas rounded-full hover:bg-sunken" aria-label="Close"><X size={20} /></button>
         </div>
 
         <div className="p-6 grid grid-cols-3 gap-4">

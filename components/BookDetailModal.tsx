@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { X, BookOpen, Trash2, Clock, StickyNote, Calendar, Star, Library, Plus, Gift, Tag, BookMarked, Camera } from 'lucide-react';
 import CoverImage from '@/components/CoverImage';
+import MemoryPhoto from '@/components/MemoryPhoto';
 import { daysBetween } from '@/lib/helpers';
 import { READ_MODES } from '@/lib/constants';
 import type { Adaptation, AdaptationStatus, DisplayItem } from '@/lib/types';
@@ -509,7 +510,7 @@ function BookDetailBody({
                                                         {log.notes && <p className="text-xs text-muted italic">&ldquo;{log.notes}&rdquo;</p>}
                                                     </div>
                                                 </div>
-                                                <button onClick={() => onRemove(log.id)} className="text-faint hover:text-danger p-2">
+                                                <button onClick={() => onRemove(log.id)} className="text-faint hover:text-danger p-2" aria-label="Delete this log">
                                                     <Trash2 size={14} />
                                                 </button>
                                             </div>
@@ -518,7 +519,7 @@ function BookDetailBody({
                                                 <div className="mt-2 pl-11 flex items-start gap-3">
                                                     {log.photo_url && (
                                                         <button onClick={() => setPhotoOverlay(log.photo_url!)} className="shrink-0" aria-label="View photo">
-                                                            <CoverImage src={log.photo_url} className="w-12 h-12 rounded-lg object-cover" alt="Memory" />
+                                                            <MemoryPhoto stored={log.photo_url} className="w-12 h-12 rounded-lg object-cover" alt="Memory" />
                                                         </button>
                                                     )}
                                                     {log.quote && <p className="text-sm italic text-muted leading-snug">&ldquo;{log.quote}&rdquo;</p>}
@@ -602,7 +603,7 @@ function BookDetailBody({
         </div>
         {photoOverlay && (
             <div className="fixed inset-0 z-[10000] bg-black/90 flex items-center justify-center p-4" onClick={() => setPhotoOverlay(null)}>
-                <CoverImage src={photoOverlay} className="max-w-full max-h-full rounded-2xl" alt="Memory" />
+                <MemoryPhoto stored={photoOverlay} className="max-w-full max-h-full rounded-2xl" alt="Memory" />
             </div>
         )}
         </>

@@ -166,6 +166,11 @@ body {
   color: var(--ink);
 }
 
+:where(a, button, input, textarea, select, summary, [role="button"], [role="radio"]):focus-visible {
+  outline: 2px solid var(--fill);
+  outline-offset: 3px;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

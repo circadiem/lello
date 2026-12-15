@@ -167,6 +167,8 @@ export function buildDemoState(): DemoState {
       reader_name: 'Rowan',
       timestamp: atHour(2),
       read_mode: 'to_child',
+      quote: 'The train was made of moonlight.',
+      photo_url: 'demo-household/bedtime-note.jpg',
     },
     {
       id: 'demo-log-4',

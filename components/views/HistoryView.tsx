@@ -5,6 +5,7 @@ import { BookOpen, Plus, Film, MessageCircleHeart, ChevronDown, ChevronUp } from
 import ReadingChart from '@/components/ReadingChart';
 import StreakCard from '@/components/StreakCard';
 import CoverImage from '@/components/CoverImage';
+import MemoryPhoto from '@/components/MemoryPhoto';
 import { READ_MODES } from '@/lib/constants';
 import { isSameBookTitle } from '@/lib/adaptations-seed';
 import { goalProgress } from '@/lib/goals';
@@ -107,7 +108,7 @@ export default function HistoryView({
                     <div className="space-y-4">
                         {memories.map((m) => (
                             <div key={m.id} className="bg-surface rounded-[2rem] border border-line shadow-sm overflow-hidden">
-                                {m.photo_url && <CoverImage src={m.photo_url} className="w-full aspect-[4/3] object-cover" alt={`Memory from ${m.book_title}`} />}
+                                {m.photo_url && <MemoryPhoto stored={m.photo_url} className="w-full aspect-[4/3] object-cover" alt={`Memory from ${m.book_title}`} />}
                                 <div className="p-5">
                                     {m.quote && <p className="text-lg italic text-ink-soft leading-snug mb-3" style={{ fontFamily: 'Georgia, serif' }}>&ldquo;{m.quote}&rdquo;</p>}
                                     <p className="text-xs font-bold text-faint">{m.book_title} · {m.reader_name} · {m.timestamp ? new Date(m.timestamp).toLocaleDateString() : ''}</p>
