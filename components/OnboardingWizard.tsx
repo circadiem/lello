@@ -73,36 +73,36 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col items-center justify-center p-6 animate-in fade-in duration-500">
+    <div className="fixed inset-0 z-50 bg-canvas flex flex-col items-center justify-center p-6 animate-in fade-in duration-500">
       <div className="w-full max-w-md">
 
         {/* Fork: new family vs join a partner's household */}
         {view === 'fork' && (
-            <div className="bg-white rounded-[2.5rem] shadow-xl p-8 border border-slate-100 space-y-6 animate-in fade-in zoom-in-95 duration-300">
+            <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6 animate-in fade-in zoom-in-95 duration-300">
                 <div className="text-center">
-                    <h1 className="text-2xl font-extrabold text-slate-900">Welcome to Lello!</h1>
-                    <p className="text-slate-500 mt-2 font-medium">Are you starting fresh, or joining your partner?</p>
+                    <h1 className="text-2xl font-extrabold text-ink">Welcome to Lello!</h1>
+                    <p className="text-muted mt-2 font-medium">Are you starting fresh, or joining your partner?</p>
                 </div>
-                <button onClick={() => setView('create')} className="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-3xl text-left flex items-center gap-4 hover:border-slate-900 transition-colors active:scale-[0.99]">
-                    <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0"><Home size={20} /></div>
-                    <div><p className="font-bold text-slate-900">Set up a new family</p><p className="text-xs text-slate-500 font-medium">Create your library from scratch.</p></div>
+                <button onClick={() => setView('create')} className="w-full p-5 bg-canvas border-2 border-line rounded-3xl text-left flex items-center gap-4 hover:border-fill transition-colors active:scale-[0.99]">
+                    <div className="w-11 h-11 rounded-2xl bg-fill text-on-fill flex items-center justify-center shrink-0"><Home size={20} /></div>
+                    <div><p className="font-bold text-ink">Set up a new family</p><p className="text-xs text-muted font-medium">Create your library from scratch.</p></div>
                 </button>
-                <button onClick={() => setView('join')} className="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-3xl text-left flex items-center gap-4 hover:border-emerald-500 transition-colors active:scale-[0.99]">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0"><Users size={20} /></div>
-                    <div><p className="font-bold text-slate-900">Join with an invite code</p><p className="text-xs text-slate-500 font-medium">Connect to your partner's library.</p></div>
+                <button onClick={() => setView('join')} className="w-full p-5 bg-canvas border-2 border-line rounded-3xl text-left flex items-center gap-4 hover:border-good transition-colors active:scale-[0.99]">
+                    <div className="w-11 h-11 rounded-2xl bg-good-solid text-on-solid flex items-center justify-center shrink-0"><Users size={20} /></div>
+                    <div><p className="font-bold text-ink">Join with an invite code</p><p className="text-xs text-muted font-medium">Connect to your partner's library.</p></div>
                 </button>
             </div>
         )}
 
         {/* Join a household by invite code */}
         {view === 'join' && (
-            <div className="bg-white rounded-[2.5rem] shadow-xl p-8 border border-slate-100 space-y-6 animate-in slide-in-from-right-8 duration-300">
+            <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line space-y-6 animate-in slide-in-from-right-8 duration-300">
                 <div className="text-center">
-                    <h1 className="text-2xl font-extrabold text-slate-900">Join a Family</h1>
-                    <p className="text-slate-500 mt-2 font-medium">Enter the 6-character code your partner shared. This connects you to their library.</p>
+                    <h1 className="text-2xl font-extrabold text-ink">Join a Family</h1>
+                    <p className="text-muted mt-2 font-medium">Enter the 6-character code your partner shared. This connects you to their library.</p>
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-2">Invite Code</label>
+                    <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Invite Code</label>
                     <input
                         autoFocus
                         type="text"
@@ -110,91 +110,91 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                         value={inviteCode}
                         onChange={(e) => { setInviteCode(e.target.value.toUpperCase()); setJoinError(''); }}
                         maxLength={6}
-                        className="w-full mt-2 bg-slate-50 border-2 border-slate-100 rounded-2xl py-3 px-5 font-bold text-slate-900 tracking-[0.3em] text-center uppercase focus:outline-none focus:border-emerald-500 transition-colors"
+                        className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink tracking-[0.3em] text-center uppercase focus:outline-none focus:border-good transition-colors"
                     />
-                    {joinError && <p className="text-rose-500 text-xs font-bold mt-2 pl-2">{joinError}</p>}
+                    {joinError && <p className="text-danger text-xs font-bold mt-2 pl-2">{joinError}</p>}
                 </div>
                 <button
                     onClick={handleJoin}
                     disabled={inviteCode.trim().length < 6 || loading}
-                    className="w-full py-4 bg-emerald-500 text-white font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-emerald-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-good-solid transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {loading ? <Loader2 className="animate-spin" /> : <>Join Family <ArrowRight size={18} /></>}
                 </button>
-                <button onClick={() => { setView('fork'); setJoinError(''); }} className="w-full py-2 text-slate-400 text-sm font-bold hover:text-slate-600">Back</button>
+                <button onClick={() => { setView('fork'); setJoinError(''); }} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
             </div>
         )}
 
         {view === 'create' && (<>
         {/* Progress Dots */}
         <div className="flex gap-2 mb-8 justify-center">
-            <div className={`h-2 w-8 rounded-full transition-colors ${step === 1 ? 'bg-emerald-500' : 'bg-slate-200'}`} />
-            <div className={`h-2 w-8 rounded-full transition-colors ${step === 2 ? 'bg-emerald-500' : 'bg-slate-200'}`} />
+            <div className={`h-2 w-8 rounded-full transition-colors ${step === 1 ? 'bg-good-solid' : 'bg-sunken'}`} />
+            <div className={`h-2 w-8 rounded-full transition-colors ${step === 2 ? 'bg-good-solid' : 'bg-sunken'}`} />
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-xl p-8 border border-slate-100">
+        <div className="bg-surface rounded-[2.5rem] shadow-xl p-8 border border-line">
             {step === 1 && (
                 <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
                     <div className="text-center">
-                        <h1 className="text-2xl font-extrabold text-slate-900">Welcome to Lello!</h1>
-                        <p className="text-slate-500 mt-2 font-medium">First, let's set up the <b>Admin</b> profile (you).</p>
+                        <h1 className="text-2xl font-extrabold text-ink">Welcome to Lello!</h1>
+                        <p className="text-muted mt-2 font-medium">First, let's set up the <b>Admin</b> profile (you).</p>
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-2">Parent Name</label>
+                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Parent Name</label>
                         <input 
                             type="text" 
                             value={parentName}
                             onChange={(e) => setParentName(e.target.value)}
-                            className="w-full mt-2 bg-slate-50 border-2 border-slate-100 rounded-2xl py-3 px-5 font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
+                            className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink focus:outline-none focus:border-fill transition-colors"
                         />
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-2 mb-2 block">Choose Your Avatar</label>
+                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2 mb-2 block">Choose Your Avatar</label>
                         <div className="grid grid-cols-4 gap-3">
                             {AVATARS.map(av => (
-                                <button key={av} onClick={() => setParentAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${parentAvatar === av ? 'border-emerald-500 ring-2 ring-emerald-200 scale-105' : 'border-slate-100 hover:border-slate-300'}`}>
+                                <button key={av} onClick={() => setParentAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${parentAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
                                     <img src={`/avatars/${av}`} className="w-full h-full object-cover" />
-                                    {parentAvatar === av && <div className="absolute inset-0 bg-emerald-500/20 flex items-center justify-center"><Check size={16} className="text-white bg-emerald-500 rounded-full p-0.5" strokeWidth={4} /></div>}
+                                    {parentAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <button onClick={() => setStep(2)} className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform">
+                    <button onClick={() => setStep(2)} className="w-full py-4 bg-fill text-on-fill font-bold rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform">
                         Next Step <ArrowRight size={18} />
                     </button>
-                    <button onClick={() => setView('fork')} className="w-full py-2 text-slate-400 text-sm font-bold hover:text-slate-600">Back</button>
+                    <button onClick={() => setView('fork')} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
                 </div>
             )}
 
             {step === 2 && (
                 <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
                     <div className="text-center">
-                        <h1 className="text-2xl font-extrabold text-slate-900">Add a Reader</h1>
-                        <p className="text-slate-500 mt-2 font-medium">Who is the first reader we are tracking?</p>
+                        <h1 className="text-2xl font-extrabold text-ink">Add a Reader</h1>
+                        <p className="text-muted mt-2 font-medium">Who is the first reader we are tracking?</p>
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-2">Child Name</label>
+                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2">Child Name</label>
                         <input 
                             autoFocus
                             type="text" 
                             placeholder="e.g. Leo"
                             value={childName}
                             onChange={(e) => setChildName(e.target.value)}
-                            className="w-full mt-2 bg-slate-50 border-2 border-slate-100 rounded-2xl py-3 px-5 font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
+                            className="w-full mt-2 bg-canvas border-2 border-line rounded-2xl py-3 px-5 font-bold text-ink focus:outline-none focus:border-fill transition-colors"
                         />
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-2 mb-2 block">Choose Their Avatar</label>
+                        <label className="text-[10px] font-bold text-faint uppercase tracking-widest pl-2 mb-2 block">Choose Their Avatar</label>
                         <div className="grid grid-cols-4 gap-3">
                             {AVATARS.map(av => (
-                                <button key={av} onClick={() => setChildAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${childAvatar === av ? 'border-emerald-500 ring-2 ring-emerald-200 scale-105' : 'border-slate-100 hover:border-slate-300'}`}>
+                                <button key={av} onClick={() => setChildAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${childAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
                                     <img src={`/avatars/${av}`} className="w-full h-full object-cover" />
-                                    {childAvatar === av && <div className="absolute inset-0 bg-emerald-500/20 flex items-center justify-center"><Check size={16} className="text-white bg-emerald-500 rounded-full p-0.5" strokeWidth={4} /></div>}
+                                    {childAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
                                 </button>
                             ))}
                         </div>
@@ -203,13 +203,13 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                     <button 
                         onClick={handleSubmit} 
                         disabled={!childName || loading}
-                        className="w-full py-4 bg-emerald-500 text-white font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-emerald-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-good-solid transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? <Loader2 className="animate-spin" /> : 'Finish Setup'} 
                         {!loading && <Check size={18} />}
                     </button>
                     
-                    <button onClick={() => setStep(1)} className="w-full py-2 text-slate-400 text-sm font-bold hover:text-slate-600">Back</button>
+                    <button onClick={() => setStep(1)} className="w-full py-2 text-faint text-sm font-bold hover:text-muted">Back</button>
                 </div>
             )}
         </div>

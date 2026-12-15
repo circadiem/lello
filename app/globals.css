@@ -1,26 +1,199 @@
 @import "tailwindcss";
 
+/*
+  Lello color tokens.
+  Light stays on the existing slate/paper palette.
+  Dark is the bedtime theme: warm brown-black, cream text, amber actions.
+  No pure black or pure white in the night theme.
+  Components use these names (bg-canvas, text-ink, …) instead of raw slate/white.
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --sunken: #f1f5f9;
+  --line: #f1f5f9;
+  --line-strong: #e2e8f0;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #64748b;
+  --faint: #64748b;
+  --fill: #0f172a;
+  --fill-hover: #1e293b;
+  --on-fill: #f8fafc;
+  --on-solid: #f8fafc;
+  --accent: #b45309;
+  --accent-soft: #fffbeb;
+  --accent-ink: #92400e;
+  --accent-line: #fde68a;
+  --star: #d97706;
+  --good: #047857;
+  --good-soft: #ecfdf5;
+  --good-solid: #047857;
+  --good-line: #a7f3d0;
+  --info: #4f46e5;
+  --info-soft: #eef2ff;
+  --info-solid: #4f46e5;
+  --info-line: #c7d2fe;
+  --danger: #e11d48;
+  --danger-soft: #fff1f2;
+  --danger-line: #fecdd3;
+  --danger-solid: #e11d48;
+  --inverse: #0f172a;
+  --inverse-raised: #1e293b;
+  --chart-bar: #475569;
+  --chart-bar-today: #34d399;
+  --overlay: rgb(15 23 42 / 0.62);
+  --magic-from: #10b981;
+  --magic-to: #14b8a6;
+  --discover-from: #6366f1;
+  --discover-to: #a855f7;
+  --year-from: #4f46e5;
+  --year-to: #c026d3;
+  --headline-from: #10b981;
+  --headline-to: #14b8a6;
+  --streak-from: #f97316;
+  --streak-to: #fbbf24;
+  --streak-ink: #2a1d10;
+  --theme-color: #f8fafc;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1c1814;
+  --surface: #262019;
+  --sunken: #322a22;
+  --line: #3c332b;
+  --line-strong: #4d4338;
+  --ink: #f4ece3;
+  --ink-soft: #e4d8c8;
+  --muted: #cbbba6;
+  --faint: #b7a48e;
+  --fill: #e4b06a;
+  --fill-hover: #efc48a;
+  --on-fill: #2a1d10;
+  --on-solid: #f4ece3;
+  --accent: #e4b06a;
+  --accent-soft: #3a2c1c;
+  --accent-ink: #f0d3a6;
+  --accent-line: #6b5438;
+  --star: #e4b06a;
+  --good: #8fcead;
+  --good-soft: #24352c;
+  --good-solid: #1f6b4e;
+  --good-line: #3d6b56;
+  --info: #c9d2f0;
+  --info-soft: #2a3144;
+  --info-solid: #3d4d78;
+  --info-line: #46527a;
+  --danger: #f0b4ae;
+  --danger-soft: #3c2826;
+  --danger-line: #6a4542;
+  --danger-solid: #7a3038;
+  --inverse: #2e2721;
+  --inverse-raised: #3a322b;
+  --chart-bar: #5a4d42;
+  --chart-bar-today: #e4b06a;
+  --overlay: rgb(12 9 7 / 0.72);
+  --magic-from: #2a5c49;
+  --magic-to: #24564f;
+  --discover-from: #3a4468;
+  --discover-to: #4e3d58;
+  --year-from: #3a4468;
+  --year-to: #563d4e;
+  --headline-from: #8fcead;
+  --headline-to: #e4b06a;
+  --streak-from: #6b3e1e;
+  --streak-to: #8a5a2b;
+  --streak-ink: #f4ece3;
+  --theme-color: #1c1814;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-on-fill: var(--on-fill);
+  --color-on-solid: var(--on-solid);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-line: var(--accent-line);
+  --color-star: var(--star);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-solid: var(--good-solid);
+  --color-good-line: var(--good-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-solid: var(--info-solid);
+  --color-info-line: var(--info-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-solid: var(--danger-solid);
+  --color-inverse: var(--inverse);
+  --color-inverse-raised: var(--inverse-raised);
+  --color-chart-bar: var(--chart-bar);
+  --color-chart-bar-today: var(--chart-bar-today);
+  --color-overlay: var(--overlay);
+  --color-streak-ink: var(--streak-ink);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility font-mono-tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@utility bg-magic {
+  background-image: linear-gradient(to top right, var(--magic-from), var(--magic-to));
+}
+
+@utility bg-discover {
+  background-image: linear-gradient(to top right, var(--discover-from), var(--discover-to));
+}
+
+@utility bg-year {
+  background-image: linear-gradient(to right, var(--year-from), var(--year-to));
+}
+
+@utility bg-streak {
+  background-image: linear-gradient(to top right, var(--streak-from), var(--streak-to));
+}
+
+@utility text-headline {
+  background-image: linear-gradient(to right, var(--headline-from), var(--headline-to));
 }

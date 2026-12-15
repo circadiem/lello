@@ -1,33 +1,35 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import ThemeSync from "@/components/ThemeSync";
+import { THEME_BOOT, THEME_COLORS } from "@/lib/theme";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-// 1. PWA & Icon Configuration
 export const metadata: Metadata = {
   title: "Lello",
   description: "Family Reading Tracker",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.png",
-    // We add ?v=2 to force iOS to re-fetch the image
-    apple: "/icon.png?v=2", 
+    apple: "/icon.png?v=2",
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "Lello",
   },
 };
 
-// 2. Prevent zooming on mobile inputs (Quality of Life)
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#f8fafc",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
 };
 
 export default function RootLayout({
@@ -36,8 +38,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
+      <body className={`${inter.className} ${inter.variable}`}>
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }

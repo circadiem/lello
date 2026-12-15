@@ -141,13 +141,13 @@ export default function QuizModal({
       case 'setup':
         return (
           <div className="space-y-5">
-            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+            <p className="text-xs text-muted font-medium leading-relaxed">
               Pick a few fun questions to talk through together. There are no timers and no wrong answers.
             </p>
 
             {childReaders.length > 0 && (
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                <label className="block text-[10px] font-extrabold text-faint uppercase tracking-widest mb-2">
                   Reader
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -158,8 +158,8 @@ export default function QuizModal({
                       onClick={() => setReaderName(name)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
                         readerName === name
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                          ? 'bg-fill text-on-fill border-fill'
+                          : 'bg-surface text-muted border-line-strong hover:border-line-strong'
                       }`}
                     >
                       {name}
@@ -171,7 +171,7 @@ export default function QuizModal({
 
             {adaptations.length > 0 && (
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                <label className="block text-[10px] font-extrabold text-faint uppercase tracking-widest mb-2">
                   Compare with an adaptation? (Optional)
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -180,8 +180,8 @@ export default function QuizModal({
                     onClick={() => setSelectedAdaptationId(null)}
                     className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
                       selectedAdaptationId === null
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-white text-slate-500 border-slate-200'
+                        ? 'bg-info-solid text-on-solid border-info-solid'
+                        : 'bg-surface text-muted border-line-strong'
                     }`}
                   >
                     Just the book
@@ -193,8 +193,8 @@ export default function QuizModal({
                       onClick={() => setSelectedAdaptationId(a.id)}
                       className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
                         selectedAdaptationId === a.id
-                          ? 'bg-indigo-600 text-white border-indigo-600'
-                          : 'bg-white text-slate-500 border-slate-200'
+                          ? 'bg-info-solid text-on-solid border-info-solid'
+                          : 'bg-surface text-muted border-line-strong'
                       }`}
                     >
                       {a.title}
@@ -205,7 +205,7 @@ export default function QuizModal({
             )}
 
             <div>
-              <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+              <label className="block text-[10px] font-extrabold text-faint uppercase tracking-widest mb-2">
                 Question Templates
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -214,10 +214,10 @@ export default function QuizModal({
                     key={pack.id}
                     type="button"
                     onClick={() => applyPack(pack.id)}
-                    className="p-3 rounded-2xl bg-amber-50/70 border border-amber-100 hover:border-amber-300 text-left transition-colors"
+                    className="p-3 rounded-2xl bg-accent-soft border border-accent-line hover:border-accent text-left transition-colors"
                   >
-                    <p className="text-xs font-extrabold text-slate-900">{pack.label}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    <p className="text-xs font-extrabold text-ink">{pack.label}</p>
+                    <p className="text-[11px] text-muted mt-0.5 leading-snug">
                       {pack.questions.length} prompts
                     </p>
                   </button>
@@ -226,16 +226,16 @@ export default function QuizModal({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+              <label className="block text-[10px] font-extrabold text-faint uppercase tracking-widest mb-2">
                 Questions ({validQuestions.length})
               </label>
               <div className="space-y-2">
                 {questions.map((q, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5"
+                    className="flex items-start gap-2 bg-canvas border border-line-strong rounded-2xl p-2.5"
                   >
-                    <span className="w-6 h-6 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-slate-500 flex items-center justify-center shrink-0 mt-1">
+                    <span className="w-6 h-6 rounded-full bg-surface border border-line-strong text-[11px] font-extrabold text-muted flex items-center justify-center shrink-0 mt-1">
                       {idx + 1}
                     </span>
                     <div className="flex-1 min-w-0">
@@ -243,11 +243,11 @@ export default function QuizModal({
                         type="text"
                         value={q.prompt}
                         onChange={(e) => updateQuestionPrompt(idx, e.target.value)}
-                        className="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none py-1"
+                        className="w-full bg-transparent text-xs font-bold text-ink focus:outline-none py-1"
                         placeholder="Write a question..."
                       />
                       {q.choices && q.choices.length > 0 && (
-                        <p className="text-[10px] text-slate-400 font-medium">
+                        <p className="text-[10px] text-faint font-medium">
                           Choices: {q.choices.join(' · ')}
                         </p>
                       )}
@@ -255,7 +255,7 @@ export default function QuizModal({
                     <button
                       type="button"
                       onClick={() => removeQuestion(idx)}
-                      className="p-1.5 text-slate-300 hover:text-rose-500 shrink-0"
+                      className="p-1.5 text-faint hover:text-danger shrink-0"
                       aria-label={`Remove question ${idx + 1}`}
                     >
                       <Trash2 size={14} />
@@ -276,13 +276,13 @@ export default function QuizModal({
                     }
                   }}
                   placeholder="Add your own question..."
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                  className="flex-1 bg-surface border border-line-strong rounded-xl px-3.5 py-2.5 text-xs font-medium text-ink focus:outline-none focus:border-fill"
                 />
                 <button
                   type="button"
                   onClick={addCustomQuestion}
                   disabled={!newPrompt.trim()}
-                  className="px-3.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-40 inline-flex items-center gap-1"
+                  className="px-3.5 rounded-xl bg-fill text-on-fill text-xs font-bold disabled:opacity-40 inline-flex items-center gap-1"
                 >
                   <Plus size={14} /> Add
                 </button>
@@ -293,7 +293,7 @@ export default function QuizModal({
               type="button"
               onClick={startQuiz}
               disabled={validQuestions.length === 0}
-              className="w-full py-3.5 bg-slate-900 text-white font-bold rounded-2xl shadow-lg hover:bg-slate-800 active:scale-[0.98] transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-fill text-on-fill font-bold rounded-2xl shadow-lg hover:bg-fill-hover active:scale-[0.98] transition-all disabled:opacity-40 flex items-center justify-center gap-2"
             >
               Start Quiz with {readerName}
               <ChevronRight size={18} />
@@ -308,24 +308,24 @@ export default function QuizModal({
 
         return (
           <div className="space-y-6">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-400">
+            <div className="flex items-center justify-between text-xs font-bold text-faint">
               <span>
                 Question {currentIndex + 1} of {questions.length}
               </span>
               <span>Reading with {readerName}</span>
             </div>
 
-            <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div className="h-2 rounded-full bg-sunken overflow-hidden">
               <div
-                className="h-full bg-amber-400 rounded-full transition-all duration-300"
+                className="h-full bg-star rounded-full transition-all duration-300"
                 style={{
                   width: `${Math.round(((currentIndex + 1) / questions.length) * 100)}%`,
                 }}
               />
             </div>
 
-            <div className="p-6 bg-amber-50/70 border border-amber-100 rounded-3xl">
-              <p className="text-xl font-extrabold text-slate-900 leading-snug">
+            <div className="p-6 bg-accent-soft border border-accent-line rounded-3xl">
+              <p className="text-xl font-extrabold text-ink leading-snug">
                 {question.prompt}
               </p>
             </div>
@@ -341,13 +341,13 @@ export default function QuizModal({
                       onClick={() => setCurrentResponse(choice)}
                       className={`w-full p-3.5 rounded-2xl border text-left text-sm font-bold flex items-center justify-between transition-all active:scale-[0.99] ${
                         selected
-                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                          ? 'bg-good-soft border-good text-good'
+                          : 'bg-surface border-line-strong text-ink-soft hover:border-line-strong'
                       }`}
                     >
                       <span>{choice}</span>
                       {selected && (
-                        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-full bg-good-solid text-on-solid flex items-center justify-center">
                           <Check size={12} strokeWidth={3} />
                         </span>
                       )}
@@ -358,7 +358,7 @@ export default function QuizModal({
             )}
 
             <div>
-              <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-extrabold text-faint uppercase tracking-widest mb-1.5">
                 {question.choices?.length
                   ? `Or write ${readerName}'s own words`
                   : `What did ${readerName} say?`}
@@ -368,7 +368,7 @@ export default function QuizModal({
                 value={currentAnswer}
                 onChange={(e) => setCurrentResponse(e.target.value)}
                 placeholder="Jot down their answer (or leave blank if you just chatted aloud)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm font-medium text-slate-800 focus:outline-none focus:border-slate-900 resize-none"
+                className="w-full bg-canvas border border-line-strong rounded-2xl p-4 text-sm font-medium text-ink focus:outline-none focus:border-fill resize-none"
               />
             </div>
 
@@ -380,7 +380,7 @@ export default function QuizModal({
                     ? setStage('setup')
                     : setCurrentIndex((prev) => prev - 1)
                 }
-                className="px-4 py-3.5 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm inline-flex items-center gap-1 hover:bg-slate-200 transition-colors"
+                className="px-4 py-3.5 rounded-2xl bg-sunken text-muted font-bold text-sm inline-flex items-center gap-1 hover:bg-sunken transition-colors"
               >
                 <ChevronLeft size={16} /> Back
               </button>
@@ -390,7 +390,7 @@ export default function QuizModal({
                 onClick={() =>
                   isLast ? void finishQuiz() : setCurrentIndex((prev) => prev + 1)
                 }
-                className="flex-1 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-lg hover:bg-slate-800 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="flex-1 py-3.5 rounded-2xl bg-fill text-on-fill font-bold text-sm shadow-lg hover:bg-fill-hover active:scale-[0.98] transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isLast ? (
                   <>
@@ -412,15 +412,15 @@ export default function QuizModal({
         const message = getEncouragementMessage(bookTitle.length + questions.length);
         return (
           <div className="space-y-6 text-center">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-good-soft text-good flex items-center justify-center mx-auto">
               <MessageCircleHeart size={32} />
             </div>
             <div>
-              <h3 className="text-2xl font-extrabold text-slate-900">{message}</h3>
-              <p className="text-sm text-slate-500 font-medium mt-1">
+              <h3 className="text-2xl font-extrabold text-ink">{message}</h3>
+              <p className="text-sm text-muted font-medium mt-1">
                 {readerName} answered {questions.length}{' '}
                 {questions.length === 1 ? 'question' : 'questions'} about{' '}
-                <span className="font-bold text-slate-700">{bookTitle}</span>.
+                <span className="font-bold text-ink-soft">{bookTitle}</span>.
               </p>
             </div>
 
@@ -428,10 +428,10 @@ export default function QuizModal({
               {questions.map((q, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 bg-slate-50 border border-slate-100 rounded-2xl"
+                  className="p-3.5 bg-canvas border border-line rounded-2xl"
                 >
-                  <p className="text-xs font-bold text-slate-500">{q.prompt}</p>
-                  <p className="text-sm font-bold text-slate-900 mt-1">
+                  <p className="text-xs font-bold text-muted">{q.prompt}</p>
+                  <p className="text-sm font-bold text-ink mt-1">
                     &ldquo;{(responses[idx] || '').trim() || 'Talked about it together'}&rdquo;
                   </p>
                 </div>
@@ -441,7 +441,7 @@ export default function QuizModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-bold shadow-lg hover:bg-emerald-700 active:scale-[0.98] transition-all"
+              className="w-full py-3.5 rounded-2xl bg-good-solid text-on-solid font-bold shadow-lg hover:bg-good-solid active:scale-[0.98] transition-all"
             >
               Done
             </button>
@@ -459,24 +459,24 @@ export default function QuizModal({
   return (
     <div className="fixed inset-0 z-[10010] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-overlay backdrop-blur-sm"
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-md max-h-[90vh] bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+      <div className="relative w-full max-w-md max-h-[90vh] bg-surface rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
+        <div className="px-6 py-5 border-b border-line flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-lg font-extrabold text-slate-900 leading-tight">
+            <h2 className="text-lg font-extrabold text-ink leading-tight">
               Story Quiz
             </h2>
-            <p className="text-xs font-bold text-slate-400 truncate mt-0.5">
+            <p className="text-xs font-bold text-faint truncate mt-0.5">
               {bookTitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 bg-slate-50 rounded-full text-slate-500 hover:bg-slate-100"
+            className="p-2 bg-canvas rounded-full text-muted hover:bg-sunken"
             aria-label="Close"
           >
             <X size={20} />

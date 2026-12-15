@@ -143,10 +143,10 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
 
   if (loading)
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
-          <div className="h-4 w-32 bg-slate-200 rounded"></div>
+          <div className="w-12 h-12 bg-sunken rounded-full"></div>
+          <div className="h-4 w-32 bg-sunken rounded"></div>
         </div>
       </div>
     );
@@ -156,18 +156,18 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
     : 'Child';
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 pb-20 font-sans">
+    <div className="min-h-screen bg-canvas text-ink pb-20 font-sans">
       {/* Header */}
-      <div className="bg-white border-b border-slate-100 sticky top-0 z-10 shadow-sm">
+      <div className="bg-surface border-b border-line sticky top-0 z-10 shadow-sm">
         <div className="max-w-md mx-auto px-6 py-6 flex items-center gap-4">
-          <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 shrink-0">
+          <div className="w-12 h-12 bg-info-soft rounded-full flex items-center justify-center text-info shrink-0">
             <Gift size={24} />
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight leading-tight">
               {displayName}'s Library
             </h1>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+            <p className="text-xs font-bold text-faint uppercase tracking-widest">
               Wish List
             </p>
           </div>
@@ -184,8 +184,8 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
                 onClick={() => setOccasionFilter(o)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
                   occasionFilter === o
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-lg shadow-slate-900/20'
-                    : 'bg-white text-slate-500 border-slate-200'
+                    ? 'bg-fill text-on-fill border-fill shadow-lg shadow-fill/15'
+                    : 'bg-surface text-muted border-line-strong'
                 }`}
               >
                 {o === 'all' ? 'All' : o}
@@ -195,12 +195,12 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
         )}
 
         {visibleBooks.length === 0 ? (
-          <div className="text-center py-12 px-6 bg-white rounded-3xl border border-slate-100 shadow-sm">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+          <div className="text-center py-12 px-6 bg-surface rounded-3xl border border-line shadow-sm">
+            <div className="w-16 h-16 bg-canvas rounded-full flex items-center justify-center mx-auto mb-4 text-faint">
               <Check size={32} />
             </div>
-            <h3 className="font-bold text-slate-900 mb-2">All Caught Up!</h3>
-            <p className="text-sm text-slate-500">
+            <h3 className="font-bold text-ink mb-2">All Caught Up!</h3>
+            <p className="text-sm text-muted">
               {occasionFilter === 'all'
                 ? 'Every book on the list has been purchased. Amazing!'
                 : 'No books left for this occasion — try another tab.'}
@@ -210,10 +210,10 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
           visibleBooks.map(book => (
             <div
               key={book.id}
-              className="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col gap-4"
+              className="bg-surface p-5 rounded-[2rem] shadow-sm border border-line flex flex-col gap-4"
             >
               <div className="flex gap-5">
-                <div className="w-20 h-28 bg-slate-100 rounded-xl shrink-0 flex items-center justify-center text-slate-300 overflow-hidden border border-slate-50 relative">
+                <div className="w-20 h-28 bg-sunken rounded-xl shrink-0 flex items-center justify-center text-faint overflow-hidden border border-line relative">
                   {book.cover_url ? (
                     <img src={book.cover_url} className="w-full h-full object-cover" />
                   ) : (
@@ -222,12 +222,12 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
                 </div>
 
                 <div className="flex-1 min-w-0 py-1">
-                  <h3 className="font-extrabold text-lg text-slate-900 leading-tight mb-1 line-clamp-2">
+                  <h3 className="font-extrabold text-lg text-ink leading-tight mb-1 line-clamp-2">
                     {book.title}
                   </h3>
-                  <p className="text-sm font-medium text-slate-500 mb-2">{book.author}</p>
+                  <p className="text-sm font-medium text-muted mb-2">{book.author}</p>
                   {book.occasion && (
-                    <span className="inline-block px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-bold uppercase tracking-wide">
+                    <span className="inline-block px-2.5 py-1 bg-info-soft text-info rounded-lg text-[10px] font-bold uppercase tracking-wide">
                       {book.occasion}
                     </span>
                   )}
@@ -236,7 +236,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
 
               <button
                 onClick={() => handleIntercept(book)}
-                className="w-full py-3.5 bg-slate-900 text-white font-bold rounded-xl shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2 active:scale-95 transition-transform hover:bg-slate-800"
+                className="w-full py-3.5 bg-fill text-on-fill font-bold rounded-xl shadow-lg shadow-fill/10 flex items-center justify-center gap-2 active:scale-95 transition-transform hover:bg-fill-hover"
               >
                 <ShoppingBag size={18} />
                 <span>Buy This Book</span>
@@ -249,18 +249,18 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
       {selectedBook && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 sm:p-4">
           <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-overlay backdrop-blur-sm transition-opacity"
             onClick={closeModal}
           />
-          <div className="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
+          <div className="relative w-full max-w-sm bg-surface rounded-3xl p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
             {claimedUrl ? (
               /* Success view — shown only if the browser blocked the auto-open */
               <div className="text-center">
-                <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <div className="w-14 h-14 bg-good-soft text-good rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                   <Check size={28} />
                 </div>
-                <h2 className="text-xl font-extrabold text-slate-900">Marked as Purchased!</h2>
-                <p className="text-sm text-slate-500 mt-2 mb-6 leading-relaxed">
+                <h2 className="text-xl font-extrabold text-ink">Marked as Purchased!</h2>
+                <p className="text-sm text-muted mt-2 mb-6 leading-relaxed">
                   <strong>{selectedBook.title}</strong> is reserved for you. Tap below to buy it on
                   Amazon.
                 </p>
@@ -268,13 +268,13 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
                   href={claimedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-4 bg-emerald-500 text-white font-bold rounded-2xl shadow-xl shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-emerald-600"
+                  className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl shadow-xl shadow-good-solid/20 active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-good-solid"
                 >
                   Continue to Amazon <ExternalLink size={18} />
                 </a>
                 <button
                   onClick={closeModal}
-                  className="w-full py-3 mt-1 text-slate-400 font-bold text-xs hover:text-slate-600"
+                  className="w-full py-3 mt-1 text-faint font-bold text-xs hover:text-muted"
                 >
                   Done
                 </button>
@@ -282,11 +282,11 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
             ) : (
               <>
                 <div className="text-center mb-6">
-                  <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                  <div className="w-14 h-14 bg-good-soft text-good rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                     <Gift size={28} />
                   </div>
-                  <h2 className="text-xl font-extrabold text-slate-900">Great Choice!</h2>
-                  <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                  <h2 className="text-xl font-extrabold text-ink">Great Choice!</h2>
+                  <p className="text-sm text-muted mt-2 leading-relaxed">
                     We'll send you to Amazon to buy <strong>{selectedBook.title}</strong>. We'll
                     mark it as "Purchased" here so no one else buys it.
                   </p>
@@ -294,18 +294,18 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
 
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 mb-1 block">
+                    <label className="text-[10px] font-bold text-faint uppercase tracking-widest ml-1 mb-1 block">
                       From (Optional)
                     </label>
                     <div className="relative">
                       <User
                         size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-faint"
                       />
                       <input
                         type="text"
                         placeholder="e.g. Nana & Papa"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-3 pl-11 pr-4 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                        className="w-full bg-canvas border border-line-strong rounded-2xl py-3 pl-11 pr-4 text-ink font-bold focus:outline-none focus:ring-2 focus:ring-good transition-all"
                         value={giverName}
                         onChange={e => setGiverName(e.target.value)}
                       />
@@ -315,7 +315,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
                   <button
                     disabled={claiming}
                     onClick={executePurchase}
-                    className="w-full py-4 bg-emerald-500 text-white font-bold rounded-2xl shadow-xl shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-emerald-600 disabled:opacity-70 disabled:pointer-events-none mt-2"
+                    className="w-full py-4 bg-good-solid text-on-solid font-bold rounded-2xl shadow-xl shadow-good-solid/20 active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-good-solid disabled:opacity-70 disabled:pointer-events-none mt-2"
                   >
                     {claiming ? 'Processing...' : 'Confirm & Go to Amazon'}
                     {!claiming && <ExternalLink size={18} />}
@@ -323,7 +323,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
 
                   <button
                     onClick={closeModal}
-                    className="w-full py-3 text-slate-400 font-bold text-xs hover:text-slate-600"
+                    className="w-full py-3 text-faint font-bold text-xs hover:text-muted"
                   >
                     Cancel
                   </button>

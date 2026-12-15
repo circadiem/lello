@@ -59,15 +59,15 @@ const STATUS_OPTIONS: { id: AdaptationStatus; label: string }[] = [
 
 function statusChipClasses(option: AdaptationStatus, active: boolean): string {
   if (!active) {
-    return 'bg-white text-slate-400 border-slate-200 hover:border-slate-300 hover:text-slate-600';
+    return 'bg-surface text-faint border-line-strong hover:border-line-strong hover:text-muted';
   }
   switch (option) {
     case 'watched':
-      return 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+      return 'bg-good-solid text-on-solid border-good-solid shadow-sm';
     case 'want':
-      return 'bg-indigo-600 text-white border-indigo-600 shadow-sm';
+      return 'bg-info-solid text-on-solid border-info-solid shadow-sm';
     case 'skipped':
-      return 'bg-slate-600 text-white border-slate-600 shadow-sm';
+      return 'bg-inverse-raised text-on-solid border-inverse-raised shadow-sm';
     default: {
       const _exhaustive: never = option;
       return _exhaustive;
@@ -113,7 +113,7 @@ export default function AdaptationSection({
   return (
     <div className="mb-8">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <label className="flex items-center gap-2 text-xs font-extrabold text-slate-400 uppercase tracking-widest">
+        <label className="flex items-center gap-2 text-xs font-extrabold text-faint uppercase tracking-widest">
           <Film size={14} />
           Read Then Watch
         </label>
@@ -121,7 +121,7 @@ export default function AdaptationSection({
           <button
             type="button"
             onClick={() => onOpenQuiz(adaptations[0]?.id ?? null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold hover:bg-amber-100 active:scale-95 transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-soft text-accent-ink border border-accent-line text-xs font-bold hover:bg-accent-soft active:scale-95 transition-all"
           >
             <HelpCircle size={13} />
             Quiz{quizAttemptCount > 0 ? ` (${quizAttemptCount})` : ''}
@@ -129,7 +129,7 @@ export default function AdaptationSection({
           <button
             type="button"
             onClick={onAddAdaptation}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition-all"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-fill text-on-fill text-xs font-bold hover:bg-fill-hover active:scale-95 transition-all"
           >
             <Plus size={13} strokeWidth={3} />
             Add adaptation
@@ -144,27 +144,27 @@ export default function AdaptationSection({
             return (
               <div
                 key={adaptation.id}
-                className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-3"
+                className="p-4 bg-canvas rounded-2xl border border-line space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 uppercase">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-line-strong text-[10px] font-bold text-muted uppercase">
                         {media.icon}
                         {media.label}
                       </span>
                       {adaptation.release_year && (
-                        <span className="text-xs font-bold text-slate-400">
+                        <span className="text-xs font-bold text-faint">
                           {adaptation.release_year}
                         </span>
                       )}
                       {adaptation.platform && (
-                        <span className="text-xs font-medium text-indigo-600 truncate">
+                        <span className="text-xs font-medium text-info truncate">
                           · {adaptation.platform}
                         </span>
                       )}
                     </div>
-                    <p className="font-bold text-slate-900 text-sm leading-snug">
+                    <p className="font-bold text-ink text-sm leading-snug">
                       {adaptation.title}
                     </p>
                     {adaptation.status === 'watched' && adaptation.rating > 0 && (
@@ -173,16 +173,16 @@ export default function AdaptationSection({
                           <Star
                             key={star}
                             size={12}
-                            fill={adaptation.rating >= star ? '#fbbf24' : 'none'}
+                            fill={adaptation.rating >= star ? 'currentColor' : 'none'}
                             className={
-                              adaptation.rating >= star ? 'text-amber-400' : 'text-slate-300'
+                              adaptation.rating >= star ? 'text-star' : 'text-faint'
                             }
                           />
                         ))}
                       </div>
                     )}
                     {adaptation.notes && (
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-xs text-muted mt-1 leading-relaxed">
                         {adaptation.notes}
                       </p>
                     )}
@@ -191,7 +191,7 @@ export default function AdaptationSection({
                     <button
                       type="button"
                       onClick={() => onEditAdaptation(adaptation)}
-                      className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-white transition-colors"
+                      className="p-1.5 text-faint hover:text-ink-soft rounded-lg hover:bg-surface transition-colors"
                       aria-label={`Edit ${adaptation.title}`}
                     >
                       <Pencil size={14} />
@@ -199,7 +199,7 @@ export default function AdaptationSection({
                     <button
                       type="button"
                       onClick={() => onDeleteAdaptation(adaptation)}
-                      className="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg hover:bg-white transition-colors"
+                      className="p-1.5 text-faint hover:text-danger rounded-lg hover:bg-surface transition-colors"
                       aria-label={`Delete ${adaptation.title}`}
                     >
                       <Trash2 size={14} />
@@ -228,16 +228,16 @@ export default function AdaptationSection({
           })}
         </div>
       ) : (
-        <div className="p-4 rounded-2xl border-2 border-dashed border-slate-100 text-center">
-          <p className="text-xs text-slate-400 font-bold">
+        <div className="p-4 rounded-2xl border-2 border-dashed border-line text-center">
+          <p className="text-xs text-faint font-bold">
             No screen adaptations tracked yet.
           </p>
         </div>
       )}
 
       {suggestions.length > 0 && (
-        <div className="mt-3 p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl">
-          <p className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest flex items-center gap-1 mb-2">
+        <div className="mt-3 p-3.5 bg-info-soft border border-info-line rounded-2xl">
+          <p className="text-[10px] font-extrabold text-info uppercase tracking-widest flex items-center gap-1 mb-2">
             <Sparkles size={12} />
             Suggested from starter catalog
           </p>
@@ -249,18 +249,18 @@ export default function AdaptationSection({
                   key={`${suggestion.catalog_id}-${suggestion.title}-${suggestion.release_year}`}
                   type="button"
                   onClick={() => onQuickAddSuggestion(suggestion)}
-                  className="w-full flex items-center justify-between gap-3 bg-white border border-indigo-100 hover:border-indigo-300 rounded-xl px-3 py-2 text-left transition-all active:scale-[0.99]"
+                  className="w-full flex items-center justify-between gap-3 bg-surface border border-info-line hover:border-info rounded-xl px-3 py-2 text-left transition-all active:scale-[0.99]"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">
+                    <p className="text-xs font-bold text-ink truncate">
                       {suggestion.title}
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium">
+                    <p className="text-[11px] text-muted font-medium">
                       {media.label} · {suggestion.release_year}
                       {suggestion.note ? ` · ${suggestion.note}` : ''}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info-solid text-on-solid text-[11px] font-bold shrink-0">
                     <Plus size={11} strokeWidth={3} /> Add
                   </span>
                 </button>

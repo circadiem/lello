@@ -23,10 +23,10 @@ export default function MilestoneToast({ milestone, onDone }: MilestoneToastProp
 
   return (
     <div className="fixed inset-x-0 top-6 z-[130] flex justify-center px-4 pointer-events-none">
-      <div className="pointer-events-auto flex items-center gap-3 bg-slate-900 text-white rounded-2xl pl-4 pr-5 py-3 shadow-2xl animate-in slide-in-from-top-6 fade-in duration-300">
+      <div className="pointer-events-auto flex items-center gap-3 bg-fill text-on-fill rounded-2xl pl-4 pr-5 py-3 shadow-2xl animate-in slide-in-from-top-6 fade-in duration-300">
         <span className="text-2xl leading-none">{milestone.emoji}</span>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Achievement unlocked</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-star">Achievement unlocked</p>
           <p className="font-extrabold leading-tight">{milestone.label}</p>
         </div>
       </div>

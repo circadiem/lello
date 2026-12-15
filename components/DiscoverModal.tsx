@@ -76,19 +76,19 @@ export default function DiscoverModal({ isOpen, onClose, onAddBook, userId }: Di
 
     return (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4">
-            <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
+            <div className="absolute inset-0 bg-overlay backdrop-blur-sm transition-opacity" onClick={onClose} />
             
-            <div className="relative w-full max-w-lg bg-slate-50 rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in slide-in-from-bottom-10 duration-300">
+            <div className="relative w-full max-w-lg bg-canvas rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in slide-in-from-bottom-10 duration-300">
                 
                 {/* Header */}
-                <div className="px-6 py-5 bg-white border-b border-slate-100 flex justify-between items-center">
+                <div className="px-6 py-5 bg-surface border-b border-line flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-sm">
+                        <div className="w-8 h-8 rounded-full bg-discover flex items-center justify-center text-on-solid shadow-sm">
                             <Sparkles size={14} />
                         </div>
-                        <span className="font-extrabold text-slate-900 tracking-tight">AI Librarian</span>
+                        <span className="font-extrabold text-ink tracking-tight">AI Librarian</span>
                     </div>
-                    <button onClick={onClose} className="p-2 bg-slate-100 rounded-full text-slate-400 hover:bg-slate-200 transition-colors">
+                    <button onClick={onClose} className="p-2 bg-sunken rounded-full text-faint hover:bg-sunken transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -99,15 +99,15 @@ export default function DiscoverModal({ isOpen, onClose, onAddBook, userId }: Di
                     {view === 'input' && (
                         <div className="space-y-6">
                             <div className="text-center py-6">
-                                <h2 className="text-2xl font-extrabold text-slate-900 mb-2">What are we reading next?</h2>
-                                <p className="text-slate-500 font-medium text-sm">
+                                <h2 className="text-2xl font-extrabold text-ink mb-2">What are we reading next?</h2>
+                                <p className="text-muted font-medium text-sm">
                                     I analyze your <strong>Heavy Rotation</strong> to find books your kids will actually love.
                                 </p>
                             </div>
 
                             <textarea 
                                 autoFocus
-                                className="w-full h-32 bg-white border border-slate-200 rounded-2xl p-4 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none shadow-sm"
+                                className="w-full h-32 bg-surface border border-line-strong rounded-2xl p-4 text-ink font-medium focus:outline-none focus:ring-2 focus:ring-info resize-none shadow-sm"
                                 placeholder="e.g. 'Funny books about space' or 'Books for a refined 5-year-old palette'"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
@@ -116,7 +116,7 @@ export default function DiscoverModal({ isOpen, onClose, onAddBook, userId }: Di
                             <button 
                                 disabled={loading || !query.trim()}
                                 onClick={handleSearch}
-                                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-70"
+                                className="w-full py-4 bg-fill text-on-fill font-bold rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-70"
                             >
                                 {loading ? <Loader2 className="animate-spin" /> : <Sparkles size={18} />}
                                 {loading ? 'Thinking...' : 'Get Recommendations'}
@@ -127,35 +127,35 @@ export default function DiscoverModal({ isOpen, onClose, onAddBook, userId }: Di
                     {view === 'results' && (
                         <div className="space-y-4">
                             <div className="flex justify-between items-center mb-2">
-                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Top Picks</p>
-                                <button onClick={() => setView('input')} className="text-xs font-bold text-indigo-600 hover:underline">Ask again</button>
+                                <p className="text-xs font-bold text-faint uppercase tracking-widest">Top Picks</p>
+                                <button onClick={() => setView('input')} className="text-xs font-bold text-info hover:underline">Ask again</button>
                             </div>
 
                             {results.map((book, i) => (
-                                <div key={i} className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm">
+                                <div key={i} className="bg-surface p-4 rounded-3xl border border-line shadow-sm">
                                     <div className="mb-3">
-                                        <h3 className="font-extrabold text-lg text-slate-900 leading-tight">{book.title}</h3>
-                                        <p className="text-xs font-bold text-slate-400 uppercase">{book.author}</p>
+                                        <h3 className="font-extrabold text-lg text-ink leading-tight">{book.title}</h3>
+                                        <p className="text-xs font-bold text-faint uppercase">{book.author}</p>
                                     </div>
                                     
-                                    <div className="p-3 bg-indigo-50/50 rounded-xl mb-4">
-                                        <p className="text-xs font-medium text-indigo-900 leading-relaxed">
-                                            <Sparkles size={10} className="inline mr-1 text-indigo-500" />
+                                    <div className="p-3 bg-info-soft rounded-xl mb-4">
+                                        <p className="text-xs font-medium text-info leading-relaxed">
+                                            <Sparkles size={10} className="inline mr-1 text-info" />
                                             {book.reason}
                                         </p>
                                     </div>
 
                                     <div className="flex gap-2">
                                         {book.added ? (
-                                            <div className="w-full py-3 bg-emerald-50 text-emerald-600 font-bold text-xs rounded-xl flex items-center justify-center gap-2">
+                                            <div className="w-full py-3 bg-good-soft text-good font-bold text-xs rounded-xl flex items-center justify-center gap-2">
                                                 <Check size={14} /> Added
                                             </div>
                                         ) : (
                                             <>
-                                                <button onClick={() => handleQuickAdd(i, 'owned')} className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs rounded-xl transition-colors">
+                                                <button onClick={() => handleQuickAdd(i, 'owned')} className="flex-1 py-3 bg-sunken hover:bg-sunken text-ink font-bold text-xs rounded-xl transition-colors">
                                                     + Library
                                                 </button>
-                                                <button onClick={() => handleQuickAdd(i, 'wishlist')} className="flex-1 py-3 bg-white border border-slate-200 hover:bg-slate-50 text-indigo-600 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1">
+                                                <button onClick={() => handleQuickAdd(i, 'wishlist')} className="flex-1 py-3 bg-surface border border-line-strong hover:bg-canvas text-info font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1">
                                                     <Gift size={14} /> Wish List
                                                 </button>
                                             </>
