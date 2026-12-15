@@ -29,6 +29,8 @@ import type { Tab, Book, ReadingLog, DisplayItem, Adaptation, AdaptationStatus, 
 import { isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
 import { adaptationOffer, dismissNudge, isNudgeDismissed, type AdaptationOffer } from '@/lib/adaptationMatch';
 import { buildDemoState, DEMO_USER_ID, demoWantsParent, isDemoRequest } from '@/lib/demoData';
+import { nextNonce, nextTempId } from '@/lib/tempId';
+import CoverImage from '@/components/CoverImage';
 import { getAvatarUrl } from '@/lib/helpers';
 import { useStats } from '@/hooks/useStats';
 
@@ -44,7 +46,7 @@ import LibraryView from '@/components/views/LibraryView';
 // --- MAIN APP ---
 export default function Home() {
   // Global State
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<{ user: { id: string; email?: string | null } } | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   
@@ -92,7 +94,7 @@ export default function Home() {
   const [isGoalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoalType, setEditingGoalType] = useState<'daily' | 'weekly'>('daily');
   const [isPinModalOpen, setPinModalOpen] = useState(false);
-  const [pinRecord, setPinRecord] = useState<PinRecord | null>(null);
+  const [pinEpoch, setPinEpoch] = useState(0);
   const [pinIntent, setPinIntent] = useState<'access' | 'change'>('access');
   const [isChildModalOpen, setChildModalOpen] = useState(false);
   const [pendingReaderChange, setPendingReaderChange] = useState<string | null>(null);
@@ -106,16 +108,25 @@ export default function Home() {
   const [toast, setToast] = useState<string | null>(null);
   const [matchPrompt, setMatchPrompt] = useState<AdaptationOffer | null>(null);
   const [savingMatch, setSavingMatch] = useState(false);
+  const [householdReload, setHouseholdReload] = useState(0);
   const [milestoneToast, setMilestoneToast] = useState<Milestone | null>(null);
   const celebratedInit = useRef<Set<string>>(new Set()); // readers backfilled this session
+  const activeReaderRef = useRef(activeReader);
+  useEffect(() => {
+    activeReaderRef.current = activeReader;
+  }, [activeReader]);
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   };
 
   useEffect(() => {
+    // Demo mode is a URL flag with no session to subscribe to. Reading it
+    // during render would disagree with the server HTML, so the fixture is
+    // copied into state after mount.
     if (isDemoRequest()) {
       const demo = buildDemoState();
+      /* eslint-disable react-hooks/set-state-in-effect -- demo fixture is applied once after mount; reading the URL during render would mismatch the server HTML */
       setSession(demo.session);
       setProfileId('demo-profile');
       setNeedsOnboarding(false);
@@ -138,26 +149,10 @@ export default function Home() {
         }
       }
       setLoadingSession(false);
+      /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) fetchData(session.user.id);
-      setLoadingSession(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) fetchData(session.user.id);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Load this device's saved parent PIN once we know who's signed in.
-  useEffect(() => {
-    if (session?.user?.id) setPinRecord(getStoredPin(session.user.id));
-  }, [session]);
-
-  const fetchData = async (userId: string) => {
+    const loadHousehold = async () => {
       // Read the household's canonical profile (the oldest one RLS lets us see).
       // For a solo family that's simply the user's own profile; for a joined
       // partner it's the first parent's profile (their empty one is ignored).
@@ -169,7 +164,7 @@ export default function Home() {
           setReaders(profileReaders);
           setReaderGoals(profile.goals || {});
           setReaderAvatars(profile.avatars || {});
-          if (!activeReader && profileReaders.length > 0) setActiveReader(profileReaders[0]);
+          if (!activeReaderRef.current && profileReaders.length > 0) setActiveReader(profileReaders[0]);
       }
       const { data: libData } = await supabase.from('library').select('*');
       if (libData) setLibrary(libData as Book[]);
@@ -184,7 +179,25 @@ export default function Home() {
       if (adaptRes.data) setAdaptations(adaptRes.data as Adaptation[]);
       if (quizRes.data) setQuizzes(quizRes.data as Quiz[]);
       if (attemptRes.data) setQuizAttempts(attemptRes.data as QuizAttempt[]);
-  };
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) void loadHousehold();
+      setLoadingSession(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) void loadHousehold();
+    });
+    return () => subscription.unsubscribe();
+  }, [householdReload]);
+
+  // The PIN lives in localStorage for this device. Re-read it when the signed-in
+  // user changes or after a set/clear (pinEpoch).
+  // pinEpoch forces a re-read after set/clear. localStorage is the source of truth.
+  const pinRecord: PinRecord | null =
+    session?.user?.id && pinEpoch >= 0 ? getStoredPin(session.user.id) : null;
 
   // FIX: Robust lookup for covers, handles exact matches and simple fuzzy logic
   const getBookCover = (title: string) => {
@@ -196,7 +209,7 @@ export default function Home() {
       return fuzzy ? fuzzy.cover_url : null;
   };
 
-  const { stats, streak, chartData, uniqueShelves, groupedHistory } = useStats({ logs, library, activeReader, readerGoals, getBookCover });
+  const { stats, streak, chartData, uniqueShelves, groupedHistory } = useStats({ logs, library, activeReader, readerGoals });
 
   // Milestone unlocks. Progress is kept in localStorage per (user, reader) so
   // each badge only celebrates once. The first computation for a reader this
@@ -218,16 +231,20 @@ export default function Home() {
     try { localStorage.setItem(key, JSON.stringify(unlocked)); } catch { /* ignore */ }
 
     if (celebratedInit.current.has(activeReader)) {
+      // Badge ids live in localStorage. Reading them during render would
+      // mismatch the server HTML, so the toast is raised from this effect.
+      /* eslint-disable react-hooks/set-state-in-effect -- localStorage subscription, see comment above */
       if (newly.includes('first-solo')) {
         setMilestoneToast({ id: 'first-solo', label: 'First Solo Read! 🌟', emoji: '🌟' });
       } else {
         const top = MILESTONES.filter(m => newly.includes(m.id)).pop();
         if (top) setMilestoneToast({ id: top.id, label: top.label, emoji: top.emoji });
       }
+      /* eslint-enable react-hooks/set-state-in-effect */
     } else {
       celebratedInit.current.add(activeReader);
     }
-  }, [stats.lifetimeCount, streak.current, activeReader, session, logs]);
+  }, [stats.lifetimeCount, streak, activeReader, session, logs]);
 
   // --- Handlers ---
   const handleReaderChangeRequest = (name: string) => {
@@ -242,7 +259,7 @@ export default function Home() {
   // during a parent-access attempt also drops them into parent mode.
   const onPinSet = (hash: string, salt: string) => {
       if (session) storePin(session.user.id, hash, salt);
-      setPinRecord({ hash, salt });
+      setPinEpoch((n) => n + 1);
       setPinModalOpen(false);
       if (pinIntent === 'access' && pendingReaderChange) { setActiveReader(pendingReaderChange); setPendingReaderChange(null); }
       else { showToast('Parent PIN updated.'); }
@@ -255,7 +272,7 @@ export default function Home() {
       const { error } = await supabase.auth.signInWithPassword({ email: session.user.email, password: pw });
       if (error) { showToast('Incorrect password.'); return; }
       clearStoredPin(session.user.id);
-      setPinRecord(null); // modal re-renders into "set" mode so they pick a new PIN
+      setPinEpoch((n) => n + 1); // modal re-renders into "set" mode so they pick a new PIN
   };
   const handleAddChildClick = () => setChildModalOpen(true);
   const handleSaveChild = async (name: string, avatar: string | null) => {
@@ -304,7 +321,7 @@ export default function Home() {
       await supabase.from('library').delete().eq('user_id', uid);
       await supabase.from('profiles').delete().eq('id', uid);
       clearStoredPin(uid);
-      setPinRecord(null);
+      setPinEpoch((n) => n + 1);
       await supabase.auth.signOut();
   };
   const handleUpdateChildGoal = async (child: string, type: 'daily' | 'weekly', value: number) => { if (!profileId) return; const newGoals = { ...readerGoals, [child]: { ...(readerGoals[child] || readerGoals['default']), [type]: value } }; setReaderGoals(newGoals); await supabase.from('profiles').update({ goals: newGoals }).eq('id', profileId); };
@@ -334,7 +351,7 @@ export default function Home() {
     const isWishlist = status === 'wishlist';
     const timestamp = readDateIso || new Date().toISOString();
     // Use a temp ID for optimistic UI
-    const tempId = `temp-${Date.now()}`;
+    const tempId = nextTempId();
 
     // 1. OPTIMISTIC UPDATE: Add to Library State immediately
     const optimisticBook: Book = { 
@@ -356,8 +373,8 @@ export default function Home() {
     const readersToAdd = selectedReaders.length > 0 ? selectedReaders : [activeReader];
     const optimisticLogIds: string[] = [];
     if (!isWishlist && shouldLog) {
-        const newOptimisticLogs = readersToAdd.map((reader, idx) => {
-            const id = `temp-log-${Date.now()}-${idx}`;
+        const newOptimisticLogs = readersToAdd.map((reader) => {
+            const id = nextTempId('temp-log');
             optimisticLogIds.push(id);
             return {
                 id,
@@ -453,7 +470,7 @@ export default function Home() {
       };
 
       // Optimistic Update
-      const optimisticLog: ReadingLog = { ...newLog, id: `temp-${Date.now()}` };
+      const optimisticLog: ReadingLog = { ...newLog, id: nextTempId() };
       setLogs(prev => [optimisticLog, ...prev]);
 
       const { data, error } = await supabase.from('reading_logs').insert(newLog).select().single();
@@ -466,10 +483,10 @@ export default function Home() {
       }
   };
 
-  const handleReadAgain = async (book: any, readMode: string = 'to_child') => {
+  const handleReadAgain = async (book: { title: string; author: string }, readMode: string = 'to_child') => {
       if (!session) return;
-      const title = book.title || book.book_title;
-      const author = book.author || book.book_author;
+      const title = book.title;
+      const author = book.author;
       const timestamp = new Date().toISOString();
 
       const newLog = {
@@ -482,7 +499,7 @@ export default function Home() {
       };
 
       // Optimistic
-      const optimisticLog: ReadingLog = { ...newLog, id: `temp-${Date.now()}` };
+      const optimisticLog: ReadingLog = { ...newLog, id: nextTempId() };
       setLogs(prev => [optimisticLog, ...prev]);
       setSelectedBook((prev) => prev ? ({ ...prev, count: (prev.count || 0) + 1 }) : null);
 
@@ -618,11 +635,11 @@ export default function Home() {
   // --- Chapter books ("Currently Reading") ---
   const handleStartReading = async (book: { title: string; author: string }, startIso: string) => {
       if (!session) return;
-      const tempId = `temp-${Date.now()}`;
+      const tempId = nextTempId();
       const optimistic: ReadingLog = {
           id: tempId, user_id: session.user.id,
           book_title: book.title, book_author: book.author,
-          reader_name: activeReader, timestamp: null as any, started_at: startIso,
+          reader_name: activeReader, timestamp: null, started_at: startIso,
       };
       setLogs(prev => [optimistic, ...prev]);
       const { data, error } = await supabase.from('reading_logs').insert({
@@ -651,7 +668,7 @@ export default function Home() {
       setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: finishIso, read_mode: readMode } : l));
       const { error } = await supabase.from('reading_logs').update({ timestamp: finishIso, read_mode: readMode }).eq('id', logId);
       if (error) {
-          setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: null as any, read_mode: prevMode } : l));
+          setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: null, read_mode: prevMode } : l));
           showToast("Couldn't finish that book. Please try again.");
       } else {
           showToast('Nice — book finished! 🎉');
@@ -724,7 +741,7 @@ export default function Home() {
           return;
       }
 
-      const tempId = `temp-adapt-${Date.now()}`;
+      const tempId = nextTempId('temp-adapt');
       const optimistic: Adaptation = {
           id: tempId,
           user_id: session.user.id,
@@ -805,9 +822,9 @@ export default function Home() {
           rating: 0,
           notes: suggestion.note ?? null,
       }));
-      const optimistic: Adaptation[] = rows.map((row, index) => ({
+      const optimistic: Adaptation[] = rows.map((row) => ({
           ...row,
-          id: `temp-adapt-${Date.now()}-${index}`,
+          id: nextTempId('temp-adapt'),
           created_at: new Date().toISOString(),
       }));
       setAdaptations((cur) => [...optimistic, ...cur]);
@@ -936,7 +953,7 @@ export default function Home() {
       const isWishlist = status === 'wishlist';
       
       // Optimistic
-      const tempId = `temp-${Date.now()}`;
+      const tempId = nextTempId();
       const optimisticBook: Book = {
           id: tempId,
           user_id: session.user.id,
@@ -998,9 +1015,12 @@ export default function Home() {
       if (!selectedBook) return [];
       // Only completed reads appear in history; in-progress chapter books show
       // in the "Currently reading" control instead.
-      return logs.filter(l => l.book_title === selectedBook.title && l.timestamp).map(l => ({
-            id: l.id, title: l.book_title, author: l.book_author, reader: l.reader_name, timestamp: l.timestamp, notes: l.notes, started_at: l.started_at, photo_url: l.photo_url, quote: l.quote
-        } as any)).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      return logs
+        .filter((l): l is ReadingLog & { timestamp: string } => l.book_title === selectedBook.title && Boolean(l.timestamp))
+        .map((l) => ({
+            id: l.id, title: l.book_title, author: l.book_author, reader: l.reader_name, timestamp: l.timestamp, notes: l.notes, started_at: l.started_at, photo_url: l.photo_url, quote: l.quote,
+        }))
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }, [selectedBook, logs]);
 
   // The active reader's in-progress chapter book for the open title (if any).
@@ -1028,7 +1048,7 @@ export default function Home() {
   
   if (loadingSession) return <div className="min-h-screen bg-canvas flex items-center justify-center"><Loader2 className="animate-spin text-faint" size={32} /></div>;
   if (!session) return <LandingPage />;
-  if (needsOnboarding) return <OnboardingWizard userId={session.user.id} onComplete={() => { setNeedsOnboarding(false); fetchData(session.user.id); }} />;
+  if (needsOnboarding) return <OnboardingWizard userId={session.user.id} onComplete={() => { setNeedsOnboarding(false); setHouseholdReload((n) => n + 1); }} />;
 
   return (
     <>
@@ -1045,10 +1065,10 @@ export default function Home() {
             <div className="relative">
                 <button onClick={() => setShowReaderMenu(!showReaderMenu)} className="w-10 h-10 rounded-full overflow-hidden border-2 border-surface shadow-sm ring-1 ring-line-strong active:scale-90 transition-transform">
                     {/* Fixed Avatar Crash by using safe helper */}
-                    <img 
-                        src={getAvatarUrl(activeReader, readerAvatars)} 
-                        className="w-full h-full object-cover bg-accent-soft" 
-                        alt="Reader Avatar"
+                    <CoverImage
+                        src={getAvatarUrl(activeReader, readerAvatars)}
+                        className="w-full h-full object-cover bg-accent-soft"
+                        alt={activeReader ? `${activeReader} avatar` : 'Reader avatar'}
                     />
                 </button>
                 {showReaderMenu && (
@@ -1109,7 +1129,7 @@ export default function Home() {
             getBookCover={getBookCover}
             onSelectBook={setSelectedBook}
             onFinishReading={handleFinishReading}
-            onViewBorrowed={() => { setLibraryFocus({ id: 'borrowed', nonce: Date.now() }); setActiveTab('library'); }}
+            onViewBorrowed={() => { setLibraryFocus({ id: 'borrowed', nonce: nextNonce() }); setActiveTab('library'); }}
           />
         ) : (
           <HistoryView
@@ -1178,7 +1198,7 @@ export default function Home() {
         }}
     />
     <BookDetailModal 
-        book={selectedBook as any} 
+        book={selectedBook} 
         history={selectedBookHistory} 
         onClose={() => setSelectedBook(null)} 
         onReadAgain={handleReadAgain} 
@@ -1274,7 +1294,6 @@ export default function Home() {
         isOpen={isDiscoverOpen} 
         onClose={() => setDiscoverOpen(false)} 
         onAddBook={handleDiscoverAdd}
-        userId={session?.user?.id}
     />
     <MagicLogModal
         isOpen={isMagicLogOpen}

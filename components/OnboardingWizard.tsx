@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { ArrowRight, Check, Loader2, Users, Home } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
 
 interface OnboardingProps {
   userId: string;
@@ -89,7 +90,7 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                 </button>
                 <button onClick={() => setView('join')} className="w-full p-5 bg-canvas border-2 border-line rounded-3xl text-left flex items-center gap-4 hover:border-good transition-colors active:scale-[0.99]">
                     <div className="w-11 h-11 rounded-2xl bg-good-solid text-on-solid flex items-center justify-center shrink-0"><Users size={20} /></div>
-                    <div><p className="font-bold text-ink">Join with an invite code</p><p className="text-xs text-muted font-medium">Connect to your partner's library.</p></div>
+                    <div><p className="font-bold text-ink">Join with an invite code</p><p className="text-xs text-muted font-medium">Connect to your partner&apos;s library.</p></div>
                 </button>
             </div>
         )}
@@ -137,7 +138,7 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                 <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
                     <div className="text-center">
                         <h1 className="text-2xl font-extrabold text-ink">Welcome to Lello!</h1>
-                        <p className="text-muted mt-2 font-medium">First, let's set up the <b>Admin</b> profile (you).</p>
+                        <p className="text-muted mt-2 font-medium">First, let&apos;s set up the <b>Admin</b> profile (you).</p>
                     </div>
 
                     <div>
@@ -155,7 +156,7 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                         <div className="grid grid-cols-4 gap-3">
                             {AVATARS.map(av => (
                                 <button key={av} onClick={() => setParentAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${parentAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
-                                    <img src={`/avatars/${av}`} className="w-full h-full object-cover" />
+                                    <CoverImage src={`/avatars/${av}`} alt="" className="w-full h-full object-cover" />
                                     {parentAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
                                 </button>
                             ))}
@@ -193,7 +194,7 @@ export default function OnboardingWizard({ userId, onComplete }: OnboardingProps
                         <div className="grid grid-cols-4 gap-3">
                             {AVATARS.map(av => (
                                 <button key={av} onClick={() => setChildAvatar(av)} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${childAvatar === av ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}>
-                                    <img src={`/avatars/${av}`} className="w-full h-full object-cover" />
+                                    <CoverImage src={`/avatars/${av}`} alt="" className="w-full h-full object-cover" />
                                     {childAvatar === av && <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center"><Check size={16} className="text-on-solid bg-good-solid rounded-full p-0.5" strokeWidth={4} /></div>}
                                 </button>
                             ))}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Delete, Lock, ShieldPlus } from 'lucide-react';
 import { hashPin, generateSalt, PinRecord } from '@/lib/pin';
 
@@ -14,8 +14,7 @@ interface PinModalProps {
   onForgot?: () => void;
 }
 
-export default function PinModal({
-  isOpen,
+function PinForm({
   mode,
   pinRecord,
   onClose,
@@ -29,16 +28,6 @@ export default function PinModal({
   const [stage, setStage] = useState<'enter' | 'confirm'>('enter');
   const [firstEntry, setFirstEntry] = useState('');
   const [busy, setBusy] = useState(false);
-
-  // Reset internal state whenever the modal opens or its mode changes
-  // (e.g. a "Forgot PIN?" reset flips us from verify → set).
-  useEffect(() => {
-    setPin('');
-    setError(false);
-    setStage('enter');
-    setFirstEntry('');
-    setBusy(false);
-  }, [isOpen, mode]);
 
   const handleNum = async (num: string) => {
     if (busy || pin.length >= 4) return;
@@ -83,8 +72,6 @@ export default function PinModal({
     setPin(prev => prev.slice(0, -1));
     setError(false);
   };
-
-  if (!isOpen) return null;
 
   const isSet = mode === 'set';
   const heading = isSet ? (stage === 'enter' ? 'Create a PIN' : 'Confirm your PIN') : 'Parent Access';
@@ -157,4 +144,11 @@ export default function PinModal({
       </div>
     </div>
   );
+}
+
+export default function PinModal(props: PinModalProps) {
+  if (!props.isOpen) return null;
+  // Remount when the mode flips (forgot-PIN goes from verify to set) so the
+  // keypad starts empty without an effect.
+  return <PinForm key={props.mode} {...props} />;
 }

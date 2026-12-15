@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sparkles, X, Search, BookOpen, Plus, Gift, Check, Loader2, ArrowRight } from 'lucide-react';
+import { Sparkles, X, Gift, Check, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 
 interface Recommendation {
@@ -15,10 +15,9 @@ interface DiscoverModalProps {
     isOpen: boolean;
     onClose: () => void;
     onAddBook: (title: string, author: string, status: 'owned' | 'wishlist') => void;
-    userId: string;
 }
 
-export default function DiscoverModal({ isOpen, onClose, onAddBook, userId }: DiscoverModalProps) {
+export default function DiscoverModal({ isOpen, onClose, onAddBook }: DiscoverModalProps) {
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<Recommendation[]>([]);

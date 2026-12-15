@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, BookOpen, Trash2, Clock, StickyNote, Calendar, Star, Library, Plus, Gift, Tag, BookMarked, Camera } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
 import { daysBetween } from '@/lib/helpers';
 import { READ_MODES } from '@/lib/constants';
-import type { Adaptation, AdaptationStatus } from '@/lib/types';
+import type { Adaptation, AdaptationStatus, DisplayItem } from '@/lib/types';
 import type { SeedSuggestion } from '@/lib/adaptations-seed';
 import AdaptationSection from '@/components/AdaptationSection';
 
@@ -19,24 +20,7 @@ const dateInputToIso = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d, 12, 0, 0).toISOString();
 };
-
-/* ... (Interfaces remain the same) ... */
-interface DisplayItem {
-  id: string | number;
-  title: string;
-  author: string;
-  cover?: string;
-  cover_url?: string | null;
-  reader?: string;
-  timestamp?: string;
-  count?: number;
-  ownershipStatus?: 'owned' | 'borrowed';
-  inWishlist?: boolean;
-  rating?: number;
-  memo?: string;
-  shelves?: string[];
-  due_date?: string | null;
-}
+const todayInput = () => isoToDateInput(new Date().toISOString());
 
 interface HistoryItem {
   id: string | number;
@@ -59,7 +43,7 @@ interface BookDetailModalProps {
   book: DisplayItem | null; 
   history: HistoryItem[];
   onClose: () => void;
-  onReadAgain: (book: any, readMode?: string) => void;
+  onReadAgain: (book: DisplayItem, readMode?: string) => void;
   onRemove: (id: string | number) => void;
   onDeleteAsset: (id: string | number, title: string) => void;
   onUpdateStatus: (id: string, status: 'owned' | 'borrowed') => void;
@@ -87,7 +71,7 @@ interface BookDetailModalProps {
   onOpenQuiz?: (adaptationId?: string | null) => void;
 }
 
-export default function BookDetailModal({
+function BookDetailBody({
     book, history, onClose, onReadAgain, onRemove, onDeleteAsset,
     onUpdateStatus, onUpdateDueDate, onUpdateWishlist, onUpdateRating, onUpdateMemo, onUpdateShelves,
     onUpdateLogDate, allShelves = [],
@@ -101,7 +85,7 @@ export default function BookDetailModal({
     onUpdateAdaptationStatus,
     onQuickAddAdaptation,
     onOpenQuiz,
-}: BookDetailModalProps) {
+}: Omit<BookDetailModalProps, 'book'> & { book: DisplayItem }) {
 
     const [memo, setMemo] = useState(book?.memo || '');
     const [rating, setRating] = useState(book?.rating || 0);
@@ -117,23 +101,9 @@ export default function BookDetailModal({
     const [readMode, setReadMode] = useState<string>('to_child');
     const [finishMode, setFinishMode] = useState<string>('to_child');
     const [showDuePicker, setShowDuePicker] = useState(false);
-    const [finishDate, setFinishDate] = useState('');
+    const [finishDate, setFinishDate] = useState(todayInput);
     const [showStartPicker, setShowStartPicker] = useState(false);
-    const [startDate, setStartDate] = useState('');
-
-    useEffect(() => {
-        if (book) {
-            setMemo(book.memo || '');
-            setRating(book.rating || 0);
-            setShelves(book.shelves || []);
-            setNewShelf('');
-            setFinishDate(isoToDateInput(new Date().toISOString()));
-            setFinishMode('to_child');
-            setShowDuePicker(false);
-            setShowStartPicker(false);
-            setStartDate(isoToDateInput(new Date().toISOString()));
-        }
-    }, [book]);
+    const [startDate, setStartDate] = useState(todayInput);
 
     const commitShelves = (next: string[]) => {
         setShelves(next);
@@ -190,7 +160,8 @@ export default function BookDetailModal({
                    z-50 ensures it's clickable above the background image.
                 */ }
                 <button 
-                    onClick={onClose} 
+                    onClick={onClose}
+                    aria-label="Close book"
                     className="absolute top-5 right-5 p-2 bg-surface/80 backdrop-blur-md rounded-full text-muted hover:bg-surface transition-all shadow-sm z-50"
                 >
                     <X size={20} />
@@ -207,10 +178,10 @@ export default function BookDetailModal({
                     <div className="h-40 bg-sunken relative w-full shrink-0">
                         {coverImage && (
                             <>
-                                <img 
-                                    src={coverImage} 
-                                    className="absolute inset-0 w-full h-full object-cover blur-xl opacity-50 scale-110" 
-                                    alt="Background"
+                                <CoverImage
+                                    src={coverImage}
+                                    className="absolute inset-0 w-full h-full object-cover blur-xl opacity-50 scale-110"
+                                    alt=""
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
                             </>
@@ -230,7 +201,7 @@ export default function BookDetailModal({
                             {/* Cover Image */}
                             <div className="w-28 aspect-[2/3] shrink-0 bg-surface rounded-xl shadow-2xl border-4 border-surface overflow-hidden flex items-center justify-center relative">
                                 {coverImage ? (
-                                    <img src={coverImage} className="w-full h-full object-cover" alt="Cover" /> 
+                                    <CoverImage src={coverImage} className="w-full h-full object-cover" alt="" /> 
                                 ) : (
                                     <BookOpen size={32} className="text-faint" />
                                 )}
@@ -535,7 +506,7 @@ export default function BookDetailModal({
                                                         {log.started_at && (
                                                             <p className="text-[11px] font-bold text-accent-ink">Read over {daysBetween(log.started_at, log.timestamp)} days</p>
                                                         )}
-                                                        {log.notes && <p className="text-xs text-muted italic">"{log.notes}"</p>}
+                                                        {log.notes && <p className="text-xs text-muted italic">&ldquo;{log.notes}&rdquo;</p>}
                                                     </div>
                                                 </div>
                                                 <button onClick={() => onRemove(log.id)} className="text-faint hover:text-danger p-2">
@@ -547,7 +518,7 @@ export default function BookDetailModal({
                                                 <div className="mt-2 pl-11 flex items-start gap-3">
                                                     {log.photo_url && (
                                                         <button onClick={() => setPhotoOverlay(log.photo_url!)} className="shrink-0" aria-label="View photo">
-                                                            <img src={log.photo_url} className="w-12 h-12 rounded-lg object-cover" alt="Memory" />
+                                                            <CoverImage src={log.photo_url} className="w-12 h-12 rounded-lg object-cover" alt="Memory" />
                                                         </button>
                                                     )}
                                                     {log.quote && <p className="text-sm italic text-muted leading-snug">&ldquo;{log.quote}&rdquo;</p>}
@@ -566,7 +537,7 @@ export default function BookDetailModal({
                                                         />
                                                         {memoryFile ? (
                                                             <div className="flex items-center gap-2 text-xs font-bold text-muted">
-                                                                <img src={URL.createObjectURL(memoryFile)} className="w-8 h-8 rounded object-cover" alt="preview" /> Photo attached
+                                                                <CoverImage src={URL.createObjectURL(memoryFile)} className="w-8 h-8 rounded object-cover" alt="preview" /> Photo attached
                                                                 <button onClick={() => setMemoryFile(null)} className="text-faint hover:text-danger" aria-label="Remove photo"><X size={14} /></button>
                                                             </div>
                                                         ) : (
@@ -606,7 +577,7 @@ export default function BookDetailModal({
                         {/* Actions */}
                         <div className="mt-8 space-y-4">
                             <div>
-                                <label className="text-[10px] font-bold text-faint uppercase tracking-widest mb-1 block">Who's reading it this time?</label>
+                                <label className="text-[10px] font-bold text-faint uppercase tracking-widest mb-1 block">Who&apos;s reading it this time?</label>
                                 <div className="flex p-1 bg-sunken rounded-2xl">
                                     {READ_MODES.map(m => (
                                         <button key={m.id} onClick={() => setReadMode(m.id)} className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all ${readMode === m.id ? 'bg-surface shadow-sm text-ink' : 'text-faint hover:text-muted'}`}>
@@ -631,9 +602,14 @@ export default function BookDetailModal({
         </div>
         {photoOverlay && (
             <div className="fixed inset-0 z-[10000] bg-black/90 flex items-center justify-center p-4" onClick={() => setPhotoOverlay(null)}>
-                <img src={photoOverlay} className="max-w-full max-h-full rounded-2xl" alt="Memory" />
+                <CoverImage src={photoOverlay} className="max-w-full max-h-full rounded-2xl" alt="Memory" />
             </div>
         )}
         </>
     );
+}
+
+export default function BookDetailModal(props: BookDetailModalProps) {
+  if (!props.book) return null;
+  return <BookDetailBody key={String(props.book.id)} {...props} book={props.book} />;
 }

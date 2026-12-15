@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { toGoogleQuery } from '@/lib/googleQuery';
+import { isbnFromVolume, type GoogleVolumesResponse } from '@/lib/googleVolume';
 
 // Google Books throws transient 503s (often when it can't geo-locate a
 // serverless caller). Retry a few times with backoff before giving up.
@@ -58,31 +59,25 @@ export async function POST(req: Request) {
       );
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as GoogleVolumesResponse;
     if (!data.items) return NextResponse.json({ results: [] });
 
-    const results = data.items.map((item: any) => {
-      const info = item.volumeInfo || {};
-      const img = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || null;
-      // Prefer ISBN-13, fall back to ISBN-10.
-      const ids = info.industryIdentifiers || [];
-      const isbn =
-        ids.find((x: any) => x.type === 'ISBN_13')?.identifier ||
-        ids.find((x: any) => x.type === 'ISBN_10')?.identifier ||
-        null;
+    const results = data.items.map((item) => {
+      const info = item.volumeInfo;
+      const img = info?.imageLinks?.thumbnail || info?.imageLinks?.smallThumbnail || null;
       return {
         id: item.id,
-        title: info.title || 'Untitled',
-        author: info.authors ? info.authors[0] : 'Unknown',
+        title: info?.title || 'Untitled',
+        author: info?.authors ? info.authors[0] : 'Unknown',
         coverUrl: img ? img.replace('http:', 'https:') : null,
-        isbn,
-        popularity: info.ratingsCount || 0,
-        rating: info.averageRating || 0,
+        isbn: isbnFromVolume(info),
+        popularity: info?.ratingsCount || 0,
+        rating: info?.averageRating || 0,
       };
     });
 
     return NextResponse.json({ results });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('SERVER: Book search crashed', error);
     return NextResponse.json(
       { error: 'server_error' },

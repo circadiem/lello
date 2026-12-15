@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getAuthedClient } from '@/lib/authedClient';
+import { errorText } from '@/lib/errors';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
       .eq('user_id', userId);
 
     const bookCounts: Record<string, number> = {};
-    logs?.forEach((log: any) => {
+    logs?.forEach((log: { book_title: string; count: number | null }) => {
       const val = log.count || 1;
       bookCounts[log.book_title] = (bookCounts[log.book_title] || 0) + val;
     });
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
       .slice(0, 5)
       .map(([title]) => title);
 
-    const ownedTitles = library?.map((b: any) => b.title) || [];
+    const ownedTitles = library?.map((b: { title: string }) => b.title) || [];
 
     // 2. Prompt
     const model = genAI.getGenerativeModel({
@@ -68,16 +69,16 @@ export async function POST(req: Request) {
     let recommendations;
     try {
       recommendations = JSON.parse(text);
-    } catch (e) {
+    } catch {
       console.error('JSON Parse Failed:', text);
       throw new Error('The Librarian returned invalid data. Please try again.');
     }
 
     return NextResponse.json({ success: true, recommendations });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // getAuthedClient throws a Response for auth failures — pass it through.
     if (error instanceof Response) return error;
     console.error('Discover Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: errorText(error) }, { status: 500 });
   }
 }

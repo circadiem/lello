@@ -3,6 +3,16 @@
 import React, { useState, useEffect, useMemo, use } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Gift, Check, ExternalLink, BookOpen, User, ShoppingBag } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
+
+interface RegistryBook {
+  id: string;
+  title: string;
+  author?: string | null;
+  cover_url?: string | null;
+  isbn?: string | null;
+  occasion?: string | null;
+}
 
 // Optional Amazon Associates tag. Set NEXT_PUBLIC_AMAZON_AFFILIATE_TAG in
 // .env.local / Vercel once your account is approved; links work fine without it.
@@ -11,10 +21,11 @@ const AFFILIATE_TAG = process.env.NEXT_PUBLIC_AMAZON_AFFILIATE_TAG || '';
 export default function RegistryPage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = use(params);
 
-  const [profile, setProfile] = useState<any>(null);
-  const [books, setBooks] = useState<any[]>([]);
+  const [profile, setProfile] = useState<{ readers: string[] } | null>(null);
+  const [books, setBooks] = useState<RegistryBook[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedBook, setSelectedBook] = useState<any>(null);
+  const [listVersion, setListVersion] = useState(0);
+  const [selectedBook, setSelectedBook] = useState<RegistryBook | null>(null);
   const [giverName, setGiverName] = useState('');
   const [claiming, setClaiming] = useState(false);
   const [occasionFilter, setOccasionFilter] = useState<string>('all');
@@ -23,24 +34,22 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
   const [claimedUrl, setClaimedUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (userId) fetchRegistry(userId);
-  }, [userId]);
-
-  const fetchRegistry = async (id: string) => {
-    const { data, error } = await supabase.rpc('get_registry', {
-      registry_user_id: id,
-    });
-
-    if (error) {
-      console.error('Registry load error:', error);
+    if (!userId) return;
+    let cancelled = false;
+    supabase.rpc('get_registry', { registry_user_id: userId }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        console.error('Registry load error:', error);
+        setLoading(false);
+        return;
+      }
+      const payload = data as { readers?: string[]; books?: RegistryBook[] } | null;
+      setProfile({ readers: payload?.readers ?? [] });
+      setBooks(payload?.books ?? []);
       setLoading(false);
-      return;
-    }
-
-    setProfile({ readers: data?.readers ?? [] });
-    setBooks(data?.books ?? []);
-    setLoading(false);
-  };
+    });
+    return () => { cancelled = true; };
+  }, [userId, listVersion]);
 
   // Occasion chips, derived from whatever labels the parent actually used.
   const occasions = useMemo(() => {
@@ -71,7 +80,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
     return url + (url.includes('?') ? '&' : '?') + `tag=${encodeURIComponent(AFFILIATE_TAG)}`;
   };
 
-  const amazonUrlFor = (book: any): string => {
+  const amazonUrlFor = (book: RegistryBook): string => {
     const isbn = (book.isbn || '').replace(/[^0-9Xx]/g, '');
     if (isbn) {
       const isbn10 = isbn.length === 13 ? isbn13to10(isbn) : isbn.length === 10 ? isbn : null;
@@ -82,7 +91,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
     return withTag(`https://www.amazon.com/s?k=${encodeURIComponent(query)}&i=stripbooks`);
   };
 
-  const handleIntercept = (book: any) => {
+  const handleIntercept = (book: RegistryBook) => {
     setSelectedBook(book);
     setGiverName('');
     setClaimedUrl(null);
@@ -123,7 +132,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
       alert('Looks like someone just claimed this one! Refreshing the list.');
       closeModal();
       setClaiming(false);
-      fetchRegistry(userId);
+      setListVersion((n) => n + 1);
       return;
     }
 
@@ -165,7 +174,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight leading-tight">
-              {displayName}'s Library
+              {displayName}&apos;s Library
             </h1>
             <p className="text-xs font-bold text-faint uppercase tracking-widest">
               Wish List
@@ -215,7 +224,7 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
               <div className="flex gap-5">
                 <div className="w-20 h-28 bg-sunken rounded-xl shrink-0 flex items-center justify-center text-faint overflow-hidden border border-line relative">
                   {book.cover_url ? (
-                    <img src={book.cover_url} className="w-full h-full object-cover" />
+                    <CoverImage src={book.cover_url} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <BookOpen size={24} />
                   )}
@@ -287,8 +296,8 @@ export default function RegistryPage({ params }: { params: Promise<{ userId: str
                   </div>
                   <h2 className="text-xl font-extrabold text-ink">Great Choice!</h2>
                   <p className="text-sm text-muted mt-2 leading-relaxed">
-                    We'll send you to Amazon to buy <strong>{selectedBook.title}</strong>. We'll
-                    mark it as "Purchased" here so no one else buys it.
+                    We&apos;ll send you to Amazon to buy <strong>{selectedBook.title}</strong>. We&apos;ll
+                    mark it as &ldquo;Purchased&rdquo; here so no one else buys it.
                   </p>
                 </div>
 

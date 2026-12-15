@@ -89,13 +89,22 @@ Open [http://localhost:3000](http://localhost:3000) to sign up and walk through 
 ## Scripts
 
 ```bash
-npm run dev        # Start Next.js dev server
-npm run build      # Production build
-npm run start      # Serve production build
-npm run typecheck  # TypeScript check (tsc --noEmit)
-npm run lint       # ESLint 9 check
-npm test           # Run Vitest unit tests
+npm run dev              # Start Next.js dev server
+npm run build            # Production build
+npm run start            # Serve production build
+npm run typecheck        # TypeScript check (tsc --noEmit)
+npm run lint             # ESLint 9 (fails on warnings)
+npm test                 # Vitest unit tests
+npm run verify:screens   # Tablet screenshots, light and dark, demo data
 ```
+
+## Checking your changes
+
+`npm run lint`, `npm run typecheck`, and `npm test` do not need a Supabase project. GitHub Actions runs those plus `npm run build` on every pull request and on pushes to `main`, with dummy public env vars.
+
+`npm run verify:screens` starts the dev server (or reuses one already on port 3000) and walks the landing page, Home, Library, a book that has an adaptation, the quiz, Activity, and the Parent's Corner theme toggle. It uses the in-memory demo family at `/?demo=1` (Rowan, Nell, Grown-ups), so no Supabase keys are required. The browser is the installed Chrome. Screenshots are written to `screenshots/`, which is gitignored. Attach the shots that show your change to the pull request.
+
+See `AGENTS.md` for the same checklist.
 
 ## Deploying
 

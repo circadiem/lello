@@ -3,21 +3,30 @@
 import React from 'react';
 import { BookOpen, BookMarked, Clock, ChevronRight, Film } from 'lucide-react';
 import StreakCard from '@/components/StreakCard';
+import CoverImage from '@/components/CoverImage';
 import { MILESTONES } from '@/lib/constants';
 import { daysBetween, dueInDays } from '@/lib/helpers';
 import { findSeedAdaptations, isSameBookTitle } from '@/lib/adaptations-seed';
 import { alsoALabel, screenKind } from '@/lib/adaptationMatch';
-import type { Adaptation, Book } from '@/lib/types';
+import type { Adaptation, Book, DisplayItem, ReadingLog } from '@/lib/types';
+
+interface RotationItem {
+  id: string;
+  title: string;
+  author: string;
+  count: number;
+  cover: string | null;
+}
 
 interface HomeViewProps {
   activeReader: string;
-  stats: { lifetimeCount: number; currentlyReading: any[]; completed: any[] };
+  stats: { lifetimeCount: number; currentlyReading: ReadingLog[]; completed: ReadingLog[] };
   streak: { current: number; longest: number };
   library: Book[];
   logs: { book_title: string; timestamp?: string | null }[];
   adaptations: Adaptation[];
   getBookCover: (title: string) => string | null;
-  onSelectBook: (item: any) => void;
+  onSelectBook: (item: DisplayItem) => void;
   onFinishReading: (logId: string | number, finishIso: string) => void;
   onViewBorrowed: () => void;
 }
@@ -52,7 +61,7 @@ export default function HomeView({
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       <section className="flex flex-col items-center justify-center py-12">
           {/* CHANGED: Label and Value for Lifetime Reads */}
-          <h2 className="text-[10px] font-extrabold tracking-[0.2em] text-faint uppercase mb-2">{activeReader}'s Lifetime Reads</h2>
+          <h2 className="text-[10px] font-extrabold tracking-[0.2em] text-faint uppercase mb-2">{activeReader}&apos;s Lifetime Reads</h2>
           <div className="font-mono-tabular text-9xl font-extrabold text-ink tracking-tighter transition-all">{stats.lifetimeCount}</div>
       </section>
       <section className="space-y-8">
@@ -108,7 +117,7 @@ export default function HomeView({
                       className="flex items-center gap-4 flex-1 text-left min-w-0"
                     >
                       <div className="w-12 h-16 rounded-xl bg-accent-soft overflow-hidden flex items-center justify-center text-accent shrink-0 border border-accent-line">
-                        {cover ? <img src={cover} className="w-full h-full object-cover" /> : <BookMarked size={18} />}
+                        {cover ? <CoverImage src={cover} alt="" className="w-full h-full object-cover" /> : <BookMarked size={18} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-ink line-clamp-1">{l.book_title}</p>
@@ -153,7 +162,7 @@ export default function HomeView({
         <div>
           <h3 className="text-[10px] font-extrabold tracking-widest text-faint uppercase mb-4">Heavy Rotation</h3>
           <div className="grid grid-cols-3 gap-3">
-             {Object.values(stats.completed.reduce((acc: any, item) => {
+             {Object.values(stats.completed.reduce<Record<string, RotationItem>>((acc, item) => {
                  const key = item.book_title;
                  if (!acc[key]) {
                      acc[key] = {
@@ -166,9 +175,9 @@ export default function HomeView({
                  }
                  acc[key].count++;
                  return acc;
-             }, {})).sort((a: any, b: any) => b.count - a.count).slice(0, 3).map((item: any) => (
+             }, {})).sort((a, b) => b.count - a.count).slice(0, 3).map((item) => (
                <button key={item.id} onClick={() => onSelectBook(item)} className="relative aspect-[3/4] bg-sunken rounded-3xl overflow-hidden border border-line-strong transition-transform active:scale-[0.98] group">
-                 {item.cover ? <img src={item.cover} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" /> : <div className="w-full h-full flex items-center justify-center text-faint"><BookOpen size={24} /></div>}
+                 {item.cover ? <CoverImage src={item.cover} alt="" className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" /> : <div className="w-full h-full flex items-center justify-center text-faint"><BookOpen size={24} /></div>}
                  <div className="absolute top-2 right-2 w-6 h-6 bg-surface rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm">{item.count}</div>
                </button>
              ))}

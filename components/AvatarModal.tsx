@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Check, User } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
 
 interface AvatarModalProps {
   isOpen: boolean;
@@ -36,7 +37,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar, na
                     onClick={() => setSelected(fileName)}
                     className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${selected === fileName ? 'border-good ring-2 ring-good-line scale-105' : 'border-line hover:border-line-strong'}`}
                 >
-                    <img src={`/avatars/${fileName}`} className="w-full h-full object-cover" alt="avatar" />
+                    <CoverImage src={`/avatars/${fileName}`} className="w-full h-full object-cover" alt="" />
                     {selected === fileName && (
                         <div className="absolute inset-0 bg-good-solid/20 flex items-center justify-center">
                             <div className="bg-good-solid text-on-solid rounded-full p-1"><Check size={16} strokeWidth={3} /></div>

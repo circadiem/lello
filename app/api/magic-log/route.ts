@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getAuthedClient } from '@/lib/authedClient';
+import { errorText } from '@/lib/errors';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
@@ -76,9 +77,9 @@ export async function POST(req: Request) {
     if (error) throw error;
 
     return NextResponse.json({ success: true, log });
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof Response) return error;
     console.error('Magic Log Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: errorText(error) }, { status: 500 });
   }
 }

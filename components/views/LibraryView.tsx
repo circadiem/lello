@@ -1,19 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Share2, Check, BookOpen, Star, StickyNote, Gift, ChevronRight, Clock, Film } from 'lucide-react';
+import CoverImage from '@/components/CoverImage';
 import { getLastName, dueInDays } from '@/lib/helpers';
 import { OCCASIONS } from '@/lib/constants';
 import { findSeedAdaptations, isSameBookTitle } from '@/lib/adaptations-seed';
 import { alsoALabel, screenKind } from '@/lib/adaptationMatch';
-import type { Adaptation, AdaptationMediaType, Book } from '@/lib/types';
+import type { Adaptation, AdaptationMediaType, Book, DisplayItem } from '@/lib/types';
 
 interface LibraryViewProps {
   library: Book[];
   adaptations?: Adaptation[];
   uniqueShelves: string[];
   userId: string;
-  onSelectBook: (item: any) => void;
+  onSelectBook: (item: DisplayItem) => void;
   onUpdateOccasion: (id: string, occasion: string | null) => void;
   focusFilter?: { id: string; nonce: number } | null;
 }
@@ -35,11 +36,13 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('owned');
     const [copied, setCopied] = useState(false);
-
-    // Let another tab (the Home "books due" nudge) jump us to a filter.
-    useEffect(() => {
-        if (focusFilter) setFilter(focusFilter.id);
-    }, [focusFilter?.nonce]);
+    const [appliedFocus, setAppliedFocus] = useState<number | undefined>(undefined);
+    // Home's "books due" nudge bumps a nonce. Apply that filter during render
+    // so we don't sync state from an effect.
+    if (focusFilter && focusFilter.nonce !== appliedFocus) {
+        setAppliedFocus(focusFilter.nonce);
+        setFilter(focusFilter.id);
+    }
 
     const handleShareRegistry = () => {
         const url = `${window.location.origin}/registry/${userId}`;
@@ -153,7 +156,7 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                                     className="w-full bg-surface p-3 rounded-[1.5rem] shadow-sm border border-line flex items-center gap-4 text-left group active:scale-[0.99] transition-transform"
                                 >
                                     <div className="w-12 h-16 shrink-0 bg-sunken rounded-xl overflow-hidden shadow-inner flex items-center justify-center text-faint">
-                                        {book.cover_url ? <img src={book.cover_url} className="w-full h-full object-cover" /> : <BookOpen size={20} />}
+                                        {book.cover_url ? <CoverImage src={book.cover_url} alt="" className="w-full h-full object-cover" /> : <BookOpen size={20} />}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2">

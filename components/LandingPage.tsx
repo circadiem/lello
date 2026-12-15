@@ -5,6 +5,7 @@ import { Mail, ShieldCheck, Activity, Loader2, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { emailLinkRedirect, resetPasswordRedirect } from '@/lib/authRedirects';
 import ThemeToggle from '@/components/ThemeToggle';
+import CoverImage from '@/components/CoverImage';
 
 type AuthMode = 'password' | 'forgot' | 'magic' | 'sent';
 
@@ -65,7 +66,7 @@ export default function LandingPage() {
         <div className="min-h-screen bg-canvas flex flex-col">
             <nav className="flex justify-between items-center gap-4 px-8 py-6 max-w-7xl mx-auto w-full">
                 <div className="flex items-center gap-3">
-                    <img src="/icon.png" alt="Lello" className="w-10 h-10 rounded-xl shadow-sm border border-line" />
+                    <CoverImage src="/icon.png" alt="Lello" className="w-10 h-10 rounded-xl shadow-sm border border-line" />
                     <span className="font-extrabold text-2xl tracking-tight text-ink">Lello</span>
                 </div>
                 <div className="w-44 shrink-0">

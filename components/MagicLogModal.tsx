@@ -3,36 +3,57 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Wand2, Mic, Loader2, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import type { ReadingLog } from '@/lib/types';
+
+interface SpeechAlternative {
+  transcript: string;
+}
+interface SpeechResultEvent {
+  results: ArrayLike<ArrayLike<SpeechAlternative>>;
+}
+interface SpeechRec {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: SpeechResultEvent) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+interface SpeechCtor {
+  new (): SpeechRec;
+}
+
+function speechCtor(): SpeechCtor | null {
+  if (typeof window === 'undefined') return null;
+  const host = window as Window & { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
+  return host.SpeechRecognition || host.webkitSpeechRecognition || null;
+}
 
 interface MagicLogModalProps {
   isOpen: boolean;
   onClose: () => void;
   readers: string[];
-  onLogged: (log: any) => void;
+  onLogged: (log: ReadingLog) => void;
 }
 
 // Natural-language quick logging. The user types (or dictates) a sentence like
 // "Leo read Goodnight Moon and loved it" and the /api/magic-log route uses
 // Gemini to extract the book + reader + sentiment and insert the reading log.
-export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: MagicLogModalProps) {
+function MagicLogForm({ onClose, readers, onLogged }: MagicLogModalProps) {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRec | null>(null);
 
-  // Web Speech API is optional — only show the mic where it exists.
-  const speechSupported =
-    typeof window !== 'undefined' &&
-    ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  const speechSupported = speechCtor() !== null;
 
   useEffect(() => {
-    if (isOpen) { setText(''); setError(''); setLoading(false); }
     return () => {
       try { recognitionRef.current?.stop(); } catch { /* noop */ }
-      setListening(false);
     };
-  }, [isOpen]);
+  }, []);
 
   const toggleMic = () => {
     if (listening) {
@@ -40,13 +61,13 @@ export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: Ma
       setListening(false);
       return;
     }
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SR = speechCtor();
     if (!SR) return;
     const rec = new SR();
     rec.lang = 'en-US';
     rec.interimResults = false;
-    rec.onresult = (e: any) => {
-      const transcript = Array.from(e.results).map((r: any) => r[0].transcript).join(' ');
+    rec.onresult = (e: SpeechResultEvent) => {
+      const transcript = Array.from(e.results).map((r) => r[0].transcript).join(' ');
       setText(prev => (prev ? `${prev} ${transcript}` : transcript));
     };
     rec.onend = () => setListening(false);
@@ -75,7 +96,7 @@ export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: Ma
       const data = await res.json();
 
       if (data.success && data.log) {
-        onLogged(data.log);
+        onLogged(data.log as ReadingLog);
         onClose();
       } else {
         setError(data.error || "Couldn't read that. Try naming the book and reader.");
@@ -87,8 +108,6 @@ export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: Ma
       setLoading(false);
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4">
@@ -111,7 +130,7 @@ export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: Ma
         {/* Body */}
         <div className="p-6 space-y-5">
           <p className="text-muted font-medium text-sm">
-            Just describe it in words — I'll figure out the book and reader.
+            Just describe it in words — I&apos;ll figure out the book and reader.
           </p>
 
           <div className="relative">
@@ -149,4 +168,9 @@ export default function MagicLogModal({ isOpen, onClose, readers, onLogged }: Ma
       </div>
     </div>
   );
+}
+
+export default function MagicLogModal(props: MagicLogModalProps) {
+  if (!props.isOpen) return null;
+  return <MagicLogForm {...props} />;
 }
