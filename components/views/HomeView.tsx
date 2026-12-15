@@ -23,10 +23,18 @@ interface HomeViewProps {
   onReadTonight: (book: { title: string; author: string }) => void;
   onSaveForLater: (title: string) => void;
   onViewBorrowed: () => void;
+  firstReadLine?: string | null;
+  setup?: {
+    onDismiss: () => void;
+    onInvite: () => void;
+    onGoal: () => void;
+    onWish: () => void;
+  } | null;
 }
 
 export default function HomeView({
   activeReader, stats, streak, library, logs, adaptations, getBookCover, onSelectBook, onReadTonight, onSaveForLater, onViewBorrowed,
+  firstReadLine, setup,
 }: HomeViewProps) {
   // Borrowed books with an upcoming or past due date — the soonest first.
   const dueSoon = library
@@ -89,7 +97,10 @@ export default function HomeView({
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <section className="pt-6 pb-2">
+      {firstReadLine && (
+        <p className="pt-6 text-lg font-bold text-ink">{firstReadLine}</p>
+      )}
+      <section className={`${firstReadLine ? 'pt-4' : 'pt-6'} pb-2`}>
         <h2 className="text-3xl font-extrabold tracking-tight text-ink mb-4">Tonight</h2>
         <div className="space-y-3">
           {[tonight.current, ...tonight.likely].filter((book): book is NonNullable<typeof tonight.current> => Boolean(book)).map((book) => {
@@ -140,6 +151,18 @@ export default function HomeView({
         <span className="font-mono-tabular font-bold text-ink">{stats.lifetimeCount}</span>
         {' '}{activeReader}&apos;s lifetime reads
       </p>
+      {setup && (
+        <section className="mt-6 p-4 rounded-[2rem] border border-line bg-surface">
+          <h3 className="text-base font-bold text-ink">Finish setting up</h3>
+          <p className="mt-1 text-sm text-muted">Invite another parent, choose a goal, or start a wish list. Tonight already counts.</p>
+          <div className="mt-3 flex flex-col gap-2">
+            <button type="button" onClick={setup.onInvite} className="min-h-12 px-4 rounded-2xl bg-sunken text-ink font-semibold text-left">Invite a parent</button>
+            <button type="button" onClick={setup.onGoal} className="min-h-12 px-4 rounded-2xl bg-sunken text-ink font-semibold text-left">Set a goal</button>
+            <button type="button" onClick={setup.onWish} className="min-h-12 px-4 rounded-2xl bg-sunken text-ink font-semibold text-left">Add a wish</button>
+            <button type="button" onClick={setup.onDismiss} className="min-h-12 px-4 text-sm font-medium text-muted text-left">Not now</button>
+          </div>
+        </section>
+      )}
       <section className="space-y-8 mt-8">
         {dueSoon.length > 0 && (() => {
           const overdue = dueSoon.filter(b => (dueInDays(b.due_date) as number) < 0).length;
