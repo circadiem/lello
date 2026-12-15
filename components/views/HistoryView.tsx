@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { BookOpen, Plus, Film, MessageCircleHeart, ChevronDown, ChevronUp } from 'lucide-react';
 import ReadingChart from '@/components/ReadingChart';
-import StreakCard from '@/components/StreakCard';
 import CoverImage from '@/components/CoverImage';
 import MemoryPhoto from '@/components/MemoryPhoto';
 import { READ_MODES } from '@/lib/constants';
@@ -15,7 +14,6 @@ import type { Adaptation, DisplayItem, Quiz, QuizAttempt, ReadingLog } from '@/l
 interface HistoryViewProps {
   stats: { dailyCount: number; weeklyCount: number; goals: { daily: number; weekly: number }; readerLog: ReadingLog[] };
   chartData: { day: string, count: number, isToday: boolean }[];
-  streak: { current: number; longest: number };
   activeReader: string;
   groupedHistory: { today: HistoryGroupItem[]; yesterday: HistoryGroupItem[]; week: HistoryGroupItem[]; older: HistoryGroupItem[] };
   adaptations?: Adaptation[];
@@ -27,7 +25,7 @@ interface HistoryViewProps {
 }
 
 export default function HistoryView({
-  stats, chartData, streak, activeReader, groupedHistory,
+  stats, chartData, activeReader, groupedHistory,
   adaptations = [], quizzes = [], quizAttempts = [],
   onSelectBook, onQuickAdd, onOpenGoal,
 }: HistoryViewProps) {
@@ -121,7 +119,6 @@ export default function HistoryView({
                 )
             ) : (<>
             <ReadingChart data={chartData} />
-            <div className="mb-6"><StreakCard current={streak.current} longest={streak.longest} readerName={activeReader} /></div>
             <div className="space-y-4 mb-8">
                 <button onClick={() => onOpenGoal('daily')} className={`w-full text-left p-6 rounded-[2.5rem] shadow-sm border transition-all duration-500 relative overflow-hidden active:scale-[0.98] ${isDailyGoalMet ? 'bg-good-solid text-on-solid border-transparent shadow-xl shadow-good-solid/15' : 'bg-surface text-ink border-line'}`}>
                     <div className="flex justify-between items-start mb-1 relative z-10"><div className="space-y-0.5"><p className={`text-[10px] font-bold uppercase tracking-widest ${isDailyGoalMet ? 'opacity-80' : 'text-faint'}`}>Daily Goal</p><p className="text-xl font-bold">{isDailyGoalMet ? 'Goal Achieved! ✨' : `${dailyGoal.remaining} more to reach target`}</p></div><p className={`font-mono-tabular font-bold text-lg ${isDailyGoalMet ? 'opacity-90' : 'text-faint'}`}>{stats.dailyCount}/{stats.goals.daily}</p></div>

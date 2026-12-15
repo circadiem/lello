@@ -20,15 +20,23 @@ for (const scheme of schemes) {
       await shot('landing');
 
       await page.goto('/?demo=1');
+      await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Read The Wild Robot' })).toBeVisible();
       await expect(page.getByText(/lifetime reads/i)).toBeVisible();
       await shot('home');
+
+      await page.getByRole('button', { name: 'Add a book' }).click();
+      await expect(page.getByRole('button', { name: 'Type it in a sentence' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Help me choose' })).toBeVisible();
+      await shot('add-sheet');
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
 
       await page.getByRole('button', { name: 'Library' }).click();
       await expect(page.getByRole('button', { name: /Charlotte's Web/ })).toBeVisible();
       await shot('library');
 
       await page.getByRole('button', { name: 'Home' }).click();
-      await page.getByRole('button', { name: /Charlotte's Web/ }).click();
+      await page.getByRole('button', { name: "Charlotte's Web", exact: true }).click();
       await expect(page.getByText('Read Then Watch', { exact: true })).toBeVisible();
       await shot('book');
 
@@ -48,6 +56,17 @@ for (const scheme of schemes) {
       await page.getByRole('radio', { name: next }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', next.toLowerCase());
       await shot('settings');
+    });
+
+    test('shows the morning-after line before the evening cutoff', async ({ page }) => {
+      await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
+      await page.addInitScript(() => localStorage.removeItem('lello-theme'));
+      const shot = (name: string) => page.screenshot({ path: `screenshots/${name}-${scheme}.png` });
+
+      await page.goto('/?demo=1');
+      await expect(page.getByText('You finished Matilda. The movie can wait.')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+      await shot('morning-after');
     });
 
     test('shows re-auth, export, and a signed memory photo', async ({ page }) => {

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Search, BookOpen, Loader2, AlertCircle, Check, Plus, Gift, CalendarCheck, MessageSquare, ChevronDown, Star, Library, Clock, Camera, Quote } from 'lucide-react';
+import { X, Search, BookOpen, Loader2, AlertCircle, Check, Plus, Gift, CalendarCheck, MessageSquare, ChevronDown, Star, Library, Clock, Camera, Quote, Wand2, Sparkles } from 'lucide-react';
 import { READ_MODES } from '@/lib/constants';
 import CoverImage from '@/components/CoverImage';
 
@@ -36,9 +36,11 @@ interface AddBookModalProps {
   readers: string[];
   activeReader: string;
   initialQuery?: string;
+  onTypeSentence?: () => void;
+  onHelpChoose?: () => void;
 }
 
-function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQuery = '' }: AddBookModalProps) {
+function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQuery = '', onTypeSentence, onHelpChoose }: AddBookModalProps) {
   const [step, setStep] = useState(1);
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<GoogleBook[]>([]);
@@ -162,6 +164,20 @@ function AddBookForm({ isOpen, onClose, onAdd, readers, activeReader, initialQue
                 {loading ? <Loader2 className="animate-spin" /> : <Search />}
              </button>
            </div>
+           {(onTypeSentence || onHelpChoose) && (
+             <div className="flex flex-col gap-2">
+               {onTypeSentence && (
+                 <button type="button" onClick={onTypeSentence} className="min-h-14 px-4 rounded-2xl bg-sunken text-ink font-semibold flex items-center gap-3 active:scale-[0.99] transition-transform">
+                   <Wand2 size={18} /> Type it in a sentence
+                 </button>
+               )}
+               {onHelpChoose && (
+                 <button type="button" onClick={onHelpChoose} className="min-h-14 px-4 rounded-2xl bg-sunken text-ink font-semibold flex items-center gap-3 active:scale-[0.99] transition-transform">
+                   <Sparkles size={18} /> Help me choose
+                 </button>
+               )}
+             </div>
+           )}
            
            {error && (
                <div className="p-4 bg-danger-soft text-danger rounded-2xl text-sm font-bold flex items-center gap-2 animate-in slide-in-from-top-2">
