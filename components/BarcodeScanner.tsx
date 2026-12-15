@@ -138,14 +138,14 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
   return (
     <div className="fixed inset-0 z-[120] bg-black flex flex-col">
       {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-5 text-white">
+      <div className="flex items-center justify-between px-6 py-5 text-on-solid">
         <div className="flex items-center gap-2 font-bold">
           <ScanBarcode size={20} />
           <span>Scan a book</span>
         </div>
         <button
           onClick={handleClose}
-          className="p-2 bg-white/10 rounded-full hover:bg-white/20 active:scale-90 transition"
+          className="p-2 bg-surface/10 rounded-full hover:bg-on-solid/15 active:scale-90 transition"
           aria-label="Close scanner"
         >
           <X size={20} />
@@ -164,26 +164,26 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
         {/* Aiming frame */}
         {status === 'scanning' && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-[78%] max-w-sm aspect-[3/2] rounded-3xl border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+            <div className="w-[78%] max-w-sm aspect-[3/2] rounded-3xl border-2 border-surface/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
           </div>
         )}
 
         {status === 'starting' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-3">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-on-solid gap-3">
             <Loader2 className="animate-spin" size={28} />
-            <p className="text-sm font-medium text-white/80">Starting camera…</p>
+            <p className="text-sm font-medium text-on-solid/80">Starting camera…</p>
           </div>
         )}
 
         {status === 'error' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-8 gap-4">
-            <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center text-amber-300">
+            <div className="w-14 h-14 bg-surface/10 rounded-full flex items-center justify-center text-star">
               <AlertCircle size={28} />
             </div>
-            <p className="text-white/90 text-sm font-medium leading-relaxed max-w-xs">{errorMsg}</p>
+            <p className="text-on-solid/90 text-sm font-medium leading-relaxed max-w-xs">{errorMsg}</p>
             <button
               onClick={handleClose}
-              className="mt-2 px-6 py-3 bg-white text-slate-900 font-bold rounded-2xl active:scale-95 transition"
+              className="mt-2 px-6 py-3 bg-surface text-ink font-bold rounded-2xl active:scale-95 transition"
             >
               Close
             </button>
@@ -194,7 +194,7 @@ export default function BarcodeScanner({ isOpen, onClose, onDetected }: BarcodeS
       {/* Hint */}
       {status === 'scanning' && (
         <div className="px-6 py-6 text-center">
-          <p className="text-white/70 text-sm font-medium">
+          <p className="text-on-solid/70 text-sm font-medium">
             Point at the barcode on the back of the book.
           </p>
         </div>

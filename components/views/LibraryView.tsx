@@ -5,7 +5,8 @@ import { Share2, Check, BookOpen, Star, StickyNote, Gift, ChevronRight, Clock, F
 import { getLastName, dueInDays } from '@/lib/helpers';
 import { OCCASIONS } from '@/lib/constants';
 import { findSeedAdaptations, isSameBookTitle } from '@/lib/adaptations-seed';
-import type { Adaptation, Book } from '@/lib/types';
+import { alsoALabel, screenKind } from '@/lib/adaptationMatch';
+import type { Adaptation, AdaptationMediaType, Book } from '@/lib/types';
 
 interface LibraryViewProps {
   library: Book[];
@@ -21,7 +22,7 @@ interface LibraryViewProps {
 function DueChip({ due }: { due: string }) {
     const days = dueInDays(due);
     if (days === null) return null;
-    const tone = days < 0 ? 'bg-rose-100 text-rose-600' : days <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500';
+    const tone = days < 0 ? 'bg-danger-soft text-danger' : days <= 3 ? 'bg-accent-soft text-accent-ink' : 'bg-sunken text-muted';
     const label = days < 0 ? `${Math.abs(days)}d overdue` : days === 0 ? 'Due today' : `Due in ${days}d`;
     return (
         <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 shrink-0 ${tone}`}>
@@ -52,6 +53,12 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
             (a) => a.library_id === book.id || isSameBookTitle(a.book_title, book.title)
         );
 
+    const screenTypesFor = (book: Book): AdaptationMediaType[] => {
+        const saved = getBookAdaptations(book);
+        if (saved.length > 0) return saved.map((a) => a.media_type);
+        return findSeedAdaptations(book.title).map((item) => item.media_type);
+    };
+
     const filters = [
         { id: 'owned', label: 'Library' },
         { id: 'wishlist', label: 'Wish List' },
@@ -71,7 +78,7 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
         if (filter === 'owned') matchesFilter = book.ownership_status === 'owned' || (!book.ownership_status && !book.in_wishlist);
         else if (filter === 'borrowed') matchesFilter = book.ownership_status === 'borrowed';
         else if (filter === 'wishlist') matchesFilter = book.in_wishlist === true;
-        else if (filter === 'has-adaptation') matchesFilter = getBookAdaptations(book).length > 0;
+        else if (filter === 'has-adaptation') matchesFilter = screenTypesFor(book).length > 0;
         else matchesFilter = book.shelves?.includes(filter) || false;
 
         return matchesSearch && matchesFilter;
@@ -95,7 +102,7 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                 {filter === 'wishlist' && (
                     <button
                         onClick={handleShareRegistry}
-                        className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-full text-xs font-bold uppercase tracking-wide flex items-center gap-2 active:scale-95 transition-all"
+                        className="px-4 py-2 bg-info-soft text-info rounded-full text-xs font-bold uppercase tracking-wide flex items-center gap-2 active:scale-95 transition-all"
                     >
                         {copied ? <Check size={14} /> : <Share2 size={14} />}
                         {copied ? 'Copied!' : 'Share'}
@@ -110,8 +117,8 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                         onClick={() => setFilter(f.id)}
                         className={`px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
                             filter === f.id
-                            ? 'bg-slate-900 text-white border-slate-900 shadow-lg shadow-slate-900/20'
-                            : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                            ? 'bg-fill text-on-fill border-fill shadow-lg shadow-fill/15'
+                            : 'bg-surface text-muted border-line-strong hover:border-line-strong'
                         }`}
                     >
                         {f.label}
@@ -119,65 +126,43 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                 ))}
             </div>
 
-            <input type="text" placeholder="Search..." className="w-full bg-white border border-slate-200 rounded-2xl pl-4 pr-4 py-4 mb-4" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input type="text" placeholder="Search..." className="w-full bg-surface border border-line-strong rounded-2xl pl-4 pr-4 py-4 mb-4" value={search} onChange={(e) => setSearch(e.target.value)} />
 
             <div className="space-y-8">
                 {filter === 'has-adaptation' && sortedKeys.length === 0 && (
-                    <div className="bg-white rounded-[2rem] border border-slate-100 p-6 text-center space-y-4">
-                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                    <div className="bg-surface rounded-[2rem] border border-line p-6 text-center space-y-4">
+                        <div className="w-12 h-12 rounded-2xl bg-info-soft text-info flex items-center justify-center mx-auto">
                             <Film size={22} />
                         </div>
                         <div>
-                            <p className="font-bold text-slate-900 text-sm">No tracked adaptations yet</p>
-                            <p className="text-xs text-slate-500 mt-1">
-                                Open any book to add a movie, TV show, or short film from the starter catalog or your own list.
+                            <p className="font-bold text-ink text-sm">No screen versions on this shelf</p>
+                            <p className="text-xs text-muted mt-1">
+                                Books that match the starter catalog, or that you save a movie or show for, show up here.
                             </p>
                         </div>
-                        {(() => {
-                            const catalogMatches = library.filter((b) => findSeedAdaptations(b.title).length > 0);
-                            if (catalogMatches.length === 0) return null;
-                            return (
-                                <div className="pt-2 border-t border-slate-100">
-                                    <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
-                                        Books in your library with starter catalog matches
-                                    </p>
-                                    <div className="flex flex-wrap justify-center gap-2">
-                                        {catalogMatches.slice(0, 6).map((book) => (
-                                            <button
-                                                key={book.id}
-                                                onClick={() => onSelectBook({ ...book, cover: book.cover_url || undefined, ownershipStatus: book.ownership_status, shelves: book.shelves, inWishlist: book.in_wishlist, rating: book.rating, memo: book.memo || undefined })}
-                                                className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors"
-                                            >
-                                                {book.title}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })()}
                     </div>
                 )}
                 {sortedKeys.map(letter => (
                     <div key={letter}>
-                        <h2 className="text-sm font-extrabold text-slate-400 mb-4 px-2 sticky top-20">{letter}</h2>
+                        <h2 className="text-sm font-extrabold text-faint mb-4 px-2 sticky top-20">{letter}</h2>
                         <div className="space-y-3">
                             {groupedBooks[letter].map((book: Book) => (
                               <div key={book.id || `temp-${book.title}`}>
                                 <button
                                     onClick={() => onSelectBook({ ...book, cover: book.cover_url || undefined, ownershipStatus: book.ownership_status, shelves: book.shelves, inWishlist: book.in_wishlist, rating: book.rating, memo: book.memo || undefined })}
-                                    className="w-full bg-white p-3 rounded-[1.5rem] shadow-sm border border-slate-100 flex items-center gap-4 text-left group active:scale-[0.99] transition-transform"
+                                    className="w-full bg-surface p-3 rounded-[1.5rem] shadow-sm border border-line flex items-center gap-4 text-left group active:scale-[0.99] transition-transform"
                                 >
-                                    <div className="w-12 h-16 shrink-0 bg-slate-100 rounded-xl overflow-hidden shadow-inner flex items-center justify-center text-slate-300">
+                                    <div className="w-12 h-16 shrink-0 bg-sunken rounded-xl overflow-hidden shadow-inner flex items-center justify-center text-faint">
                                         {book.cover_url ? <img src={book.cover_url} className="w-full h-full object-cover" /> : <BookOpen size={20} />}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2">
-                                            <p className="font-bold text-slate-900 truncate">{book.title}</p>
+                                            <p className="font-bold text-ink truncate">{book.title}</p>
                                             {/* Rating Stars (Mini) */}
                                             {book.rating > 0 && (
                                                 <div className="flex">
                                                     {[...Array(book.rating)].map((_, i) => (
-                                                        <Star key={i} size={8} className="text-amber-400 fill-amber-400" />
+                                                        <Star key={i} size={8} className="text-star fill-star" />
                                                     ))}
                                                 </div>
                                             )}
@@ -185,37 +170,38 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                                             {book.shelves && book.shelves.length > 0 && (
                                                 <div className="flex -space-x-1">
                                                     {book.shelves.slice(0,2).map(s => (
-                                                        <div key={s} className="w-2 h-2 rounded-full bg-indigo-400 ring-2 ring-white" />
+                                                        <div key={s} className="w-2 h-2 rounded-full bg-info ring-2 ring-surface" />
                                                     ))}
                                                 </div>
                                             )}
-                                            {filter === 'all' && book.ownership_status === 'borrowed' && (<div className="px-1.5 py-0.5 bg-indigo-100 rounded-md"><StickyNote size={10} className="text-indigo-600" /></div>)}
-                                            {(filter === 'all' || filter === 'wishlist') && book.in_wishlist && (<div className="px-1.5 py-0.5 bg-orange-100 rounded-md"><Gift size={10} className="text-orange-600" /></div>)}
+                                            {filter === 'all' && book.ownership_status === 'borrowed' && (<div className="px-1.5 py-0.5 bg-info-soft rounded-md"><StickyNote size={10} className="text-info" /></div>)}
+                                            {(filter === 'all' || filter === 'wishlist') && book.in_wishlist && (<div className="px-1.5 py-0.5 bg-accent-soft rounded-md"><Gift size={10} className="text-accent-ink" /></div>)}
                                             {(() => {
-                                                const bookAdaptations = getBookAdaptations(book);
-                                                if (bookAdaptations.length === 0) return null;
-                                                const hasWatched = bookAdaptations.some((a) => a.status === 'watched');
+                                                const types = screenTypesFor(book);
+                                                if (types.length === 0) return null;
+                                                const hasWatched = getBookAdaptations(book).some((a) => a.status === 'watched');
+                                                const label = hasWatched ? 'Watched' : alsoALabel(screenKind(types));
                                                 return (
                                                     <span
-                                                        className={`px-1.5 py-0.5 rounded-md flex items-center shrink-0 ${hasWatched ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-600'}`}
-                                                        title={hasWatched ? 'Watched adaptation' : 'Has adaptation'}
+                                                        className={`px-1.5 py-0.5 rounded-md flex items-center gap-1 shrink-0 text-[10px] font-bold ${hasWatched ? 'bg-good-soft text-good' : 'bg-accent-soft text-accent-ink'}`}
+                                                        title={label}
                                                     >
-                                                        <Film size={10} />
+                                                        <Film size={10} /> {label}
                                                     </span>
                                                 );
                                             })()}
                                             {book.ownership_status === 'borrowed' && book.due_date && <DueChip due={book.due_date} />}
                                         </div>
-                                        <p className="text-xs text-slate-500 font-medium truncate">{book.author}</p>
+                                        <p className="text-xs text-muted font-medium truncate">{book.author}</p>
                                     </div>
-                                    <ChevronRight size={20} className="text-slate-200 group-hover:text-slate-400" />
+                                    <ChevronRight size={20} className="text-faint group-hover:text-faint" />
                                 </button>
 
                                 {/* Wishlist meta: gift status + occasion picker */}
                                 {filter === 'wishlist' && book.in_wishlist && (
                                     <div className="flex items-center gap-2 px-3 pt-2 flex-wrap">
                                         {book.purchased_at ? (
-                                            <span className="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[10px] font-bold flex items-center gap-1">
+                                            <span className="px-2.5 py-1 bg-good-soft text-good rounded-lg text-[10px] font-bold flex items-center gap-1">
                                                 🎁 Purchased{book.purchased_by ? ` by ${book.purchased_by}` : ''}
                                             </span>
                                         ) : (
@@ -225,8 +211,8 @@ export default function LibraryView({ library, adaptations = [], uniqueShelves, 
                                                     onClick={() => onUpdateOccasion(book.id, book.occasion === o ? null : o)}
                                                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all border ${
                                                         book.occasion === o
-                                                        ? 'bg-indigo-600 text-white border-indigo-600'
-                                                        : 'bg-white text-slate-400 border-slate-200'
+                                                        ? 'bg-info-solid text-on-solid border-info-solid'
+                                                        : 'bg-surface text-faint border-line-strong'
                                                     }`}
                                                 >
                                                     {o}

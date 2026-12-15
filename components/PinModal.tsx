@@ -93,15 +93,15 @@ export default function PinModal({
     : 'Enter PIN to manage family settings';
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/95 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-inverse/95 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="w-full max-w-sm p-8 flex flex-col items-center">
 
         <div className="mb-8 flex flex-col items-center gap-4">
-          <div className="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center text-slate-200">
+          <div className="w-16 h-16 bg-inverse-raised rounded-2xl flex items-center justify-center text-faint">
             {isSet ? <ShieldPlus size={32} /> : <Lock size={32} />}
           </div>
-          <h2 className="text-white text-xl font-bold">{heading}</h2>
-          <p className="text-slate-400 text-sm text-center">{subtitle}</p>
+          <h2 className="text-on-solid text-xl font-bold">{heading}</h2>
+          <p className="text-faint text-sm text-center">{subtitle}</p>
         </div>
 
         {/* PIN Dots */}
@@ -111,8 +111,8 @@ export default function PinModal({
               key={i}
               className={`w-4 h-4 rounded-full transition-all duration-300 ${
                 pin.length > i
-                  ? error ? 'bg-red-500 scale-110' : 'bg-white scale-110'
-                  : 'bg-slate-700'
+                  ? error ? 'bg-danger-solid scale-110' : 'bg-on-solid scale-110'
+                  : 'bg-chart-bar'
               }`}
             />
           ))}
@@ -124,33 +124,33 @@ export default function PinModal({
             <button
               key={num}
               onClick={() => handleNum(num.toString())}
-              className="aspect-square rounded-full bg-slate-800/50 text-white text-2xl font-bold hover:bg-slate-700 active:scale-95 transition-all"
+              className="aspect-square rounded-full bg-inverse-raised/50 text-on-solid text-2xl font-bold hover:bg-chart-bar active:scale-95 transition-all"
             >
               {num}
             </button>
           ))}
-          <button onClick={onClose} className="aspect-square flex items-center justify-center rounded-full text-slate-400 font-bold hover:text-white transition-colors">
+          <button onClick={onClose} className="aspect-square flex items-center justify-center rounded-full text-faint font-bold hover:text-on-solid transition-colors">
             Cancel
           </button>
           <button
             onClick={() => handleNum('0')}
-            className="aspect-square rounded-full bg-slate-800/50 text-white text-2xl font-bold hover:bg-slate-700 active:scale-95 transition-all"
+            className="aspect-square rounded-full bg-inverse-raised/50 text-on-solid text-2xl font-bold hover:bg-chart-bar active:scale-95 transition-all"
           >
             0
           </button>
-          <button onClick={handleDelete} className="aspect-square flex items-center justify-center rounded-full text-slate-400 hover:text-white transition-colors active:scale-90">
+          <button onClick={handleDelete} className="aspect-square flex items-center justify-center rounded-full text-faint hover:text-on-solid transition-colors active:scale-90">
             <Delete size={24} />
           </button>
         </div>
 
         {error && (
-          <p className="mt-8 text-red-500 font-bold animate-pulse">
+          <p className="mt-8 text-danger font-bold animate-pulse">
             {isSet ? "PINs didn't match" : 'Incorrect PIN'}
           </p>
         )}
 
         {mode === 'verify' && onForgot && !error && (
-          <button onClick={onForgot} className="mt-8 text-slate-400 text-sm font-bold hover:text-white transition-colors">
+          <button onClick={onForgot} className="mt-8 text-faint text-sm font-bold hover:text-on-solid transition-colors">
             Forgot PIN?
           </button>
         )}

@@ -174,7 +174,7 @@ export default function BookDetailModal({
             
             {/* Backdrop */}
             <div 
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+                className="absolute inset-0 bg-overlay backdrop-blur-sm transition-opacity" 
                 onClick={onClose} 
             />
             
@@ -182,7 +182,7 @@ export default function BookDetailModal({
                The Card Container is relative.
                We moved overflow-hidden here to round corners, but we DO NOT scroll here yet.
             */}
-            <div className="relative w-full max-w-lg max-h-[90vh] bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-10 duration-300">
+            <div className="relative w-full max-w-lg max-h-[90vh] bg-surface rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-10 duration-300">
                 
                 {/* STRUCTURAL FIX 3: 
                    The Close Button is now absolutely positioned on the CARD, 
@@ -191,7 +191,7 @@ export default function BookDetailModal({
                 */ }
                 <button 
                     onClick={onClose} 
-                    className="absolute top-5 right-5 p-2 bg-white/80 backdrop-blur-md rounded-full text-slate-500 hover:bg-white transition-all shadow-sm z-50"
+                    className="absolute top-5 right-5 p-2 bg-surface/80 backdrop-blur-md rounded-full text-muted hover:bg-surface transition-all shadow-sm z-50"
                 >
                     <X size={20} />
                 </button>
@@ -204,7 +204,7 @@ export default function BookDetailModal({
                 <div className="overflow-y-auto w-full h-full custom-scrollbar">
                     
                     {/* Header Background Image */}
-                    <div className="h-40 bg-slate-100 relative w-full shrink-0">
+                    <div className="h-40 bg-sunken relative w-full shrink-0">
                         {coverImage && (
                             <>
                                 <img 
@@ -212,7 +212,7 @@ export default function BookDetailModal({
                                     className="absolute inset-0 w-full h-full object-cover blur-xl opacity-50 scale-110" 
                                     alt="Background"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-transparent" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
                             </>
                         )}
                     </div>
@@ -228,40 +228,40 @@ export default function BookDetailModal({
                         */}
                         <div className="relative -mt-10 mb-8 flex items-end gap-6 z-10">
                             {/* Cover Image */}
-                            <div className="w-28 aspect-[2/3] shrink-0 bg-white rounded-xl shadow-2xl border-4 border-white overflow-hidden flex items-center justify-center relative">
+                            <div className="w-28 aspect-[2/3] shrink-0 bg-surface rounded-xl shadow-2xl border-4 border-surface overflow-hidden flex items-center justify-center relative">
                                 {coverImage ? (
                                     <img src={coverImage} className="w-full h-full object-cover" alt="Cover" /> 
                                 ) : (
-                                    <BookOpen size={32} className="text-slate-300" />
+                                    <BookOpen size={32} className="text-faint" />
                                 )}
                             </div>
 
                             {/* Title & Author */}
                             <div className="flex-1 min-w-0 pb-1 text-left">
-                                <h2 className="text-2xl font-extrabold text-slate-900 leading-tight mb-1">{book.title}</h2>
-                                <p className="text-slate-500 font-bold text-lg">{book.author}</p>
+                                <h2 className="text-2xl font-extrabold text-ink leading-tight mb-1">{book.title}</h2>
+                                <p className="text-muted font-bold text-lg">{book.author}</p>
                             </div>
                         </div>
 
                         {/* Stats & Toggles */}
                         <div className="grid grid-cols-2 gap-4 mb-6">
-                            <div className="p-5 bg-slate-50 rounded-3xl border border-slate-100 flex flex-col items-center justify-center gap-1 text-center">
-                                <span className="text-3xl font-extrabold text-slate-900">{totalReads}</span>
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Reads</span>
+                            <div className="p-5 bg-canvas rounded-3xl border border-line flex flex-col items-center justify-center gap-1 text-center">
+                                <span className="text-3xl font-extrabold text-ink">{totalReads}</span>
+                                <span className="text-[10px] font-bold text-faint uppercase tracking-widest">Total Reads</span>
                             </div>
 
-                            <div className="p-2 bg-slate-50 rounded-3xl border border-slate-100 flex flex-col justify-center">
-                               <div className="flex bg-slate-200/50 p-1 rounded-2xl h-full relative">
+                            <div className="p-2 bg-canvas rounded-3xl border border-line flex flex-col justify-center">
+                               <div className="flex bg-sunken/70 p-1 rounded-2xl h-full relative">
                                     <button 
                                         onClick={() => onUpdateStatus(String(book.id), 'owned')}
-                                        className={`flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-300 ${isOwned ? 'bg-white shadow-sm text-emerald-600' : 'text-slate-400 hover:text-slate-600'}`}
+                                        className={`flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-300 ${isOwned ? 'bg-surface shadow-sm text-good' : 'text-faint hover:text-muted'}`}
                                     >
                                         <Library size={18} strokeWidth={2.5} />
                                         <span className="text-[9px] font-bold uppercase tracking-wider">Owned</span>
                                     </button>
                                     <button 
                                         onClick={() => onUpdateStatus(String(book.id), 'borrowed')}
-                                        className={`flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-300 ${!isOwned ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
+                                        className={`flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-300 ${!isOwned ? 'bg-surface shadow-sm text-info' : 'text-faint hover:text-muted'}`}
                                     >
                                         <Clock size={18} strokeWidth={2.5} />
                                         <span className="text-[9px] font-bold uppercase tracking-wider">Borrowed</span>
@@ -273,10 +273,10 @@ export default function BookDetailModal({
                         {/* Due date — only meaningful for a borrowed book. Reveal-then-confirm:
                             the date input only opens the native picker on a direct tap. */}
                         {!isOwned && onUpdateDueDate && (
-                            <div className="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl">
+                            <div className="mb-6 p-4 bg-info-soft border border-info-line rounded-2xl">
                                 {book.due_date || showDuePicker ? (
                                     <div className="flex items-center gap-2">
-                                        <div className="flex items-center gap-2 text-indigo-700 font-bold text-sm shrink-0">
+                                        <div className="flex items-center gap-2 text-info font-bold text-sm shrink-0">
                                             <Clock size={16} /> Return by
                                         </div>
                                         <input
@@ -284,13 +284,13 @@ export default function BookDetailModal({
                                             value={isoToDateInput(book.due_date)}
                                             min={isoToDateInput(new Date().toISOString())}
                                             onChange={(e) => onUpdateDueDate(String(book.id), e.target.value ? dateInputToIso(e.target.value) : null)}
-                                            className="flex-1 min-w-0 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus:outline-none"
+                                            className="flex-1 min-w-0 bg-surface border border-info-line rounded-xl px-3 py-2 text-sm font-bold text-ink-soft focus:outline-none"
                                             aria-label="Due date"
                                         />
                                         {book.due_date && (
                                             <button
                                                 onClick={() => { onUpdateDueDate(String(book.id), null); setShowDuePicker(false); }}
-                                                className="text-xs font-bold text-slate-400 hover:text-rose-500 shrink-0"
+                                                className="text-xs font-bold text-faint hover:text-danger shrink-0"
                                             >
                                                 Clear
                                             </button>
@@ -299,7 +299,7 @@ export default function BookDetailModal({
                                 ) : (
                                     <button
                                         onClick={() => setShowDuePicker(true)}
-                                        className="flex items-center gap-2 text-indigo-600 font-bold text-sm"
+                                        className="flex items-center gap-2 text-info font-bold text-sm"
                                     >
                                         <Clock size={16} /> Set a return date
                                     </button>
@@ -311,27 +311,27 @@ export default function BookDetailModal({
                         {(onStartReading || activeReading) && (
                             <div className="mb-6">
                                 {activeReading ? (
-                                    <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl">
+                                    <div className="p-4 bg-accent-soft border border-accent-line rounded-2xl">
                                         <div className="flex items-center justify-between gap-2 mb-3">
-                                            <div className="flex items-center gap-2 text-amber-700 font-bold text-sm">
+                                            <div className="flex items-center gap-2 text-accent-ink font-bold text-sm">
                                                 <BookMarked size={16} /> Currently reading{activeReader ? ` · ${activeReader}` : ''}
                                             </div>
-                                            <span className="text-xs font-bold text-amber-600 shrink-0">Day {daysBetween(activeReading.started_at, new Date().toISOString())}</span>
+                                            <span className="text-xs font-bold text-accent-ink shrink-0">Day {daysBetween(activeReading.started_at, new Date().toISOString())}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mb-3">
-                                            <span className="text-xs font-bold text-slate-500">Started</span>
+                                            <span className="text-xs font-bold text-muted">Started</span>
                                             <input
                                                 type="date"
                                                 value={isoToDateInput(activeReading.started_at)}
                                                 max={isoToDateInput(new Date().toISOString())}
                                                 onChange={(e) => e.target.value && onUpdateStartDate?.(activeReading.id, dateInputToIso(e.target.value))}
-                                                className="text-xs font-bold text-slate-700 bg-transparent border-0 p-0 focus:outline-none cursor-pointer"
+                                                className="text-xs font-bold text-ink-soft bg-transparent border-0 p-0 focus:outline-none cursor-pointer"
                                                 aria-label="Start date"
                                             />
                                         </div>
-                                        <div className="flex gap-1 p-1 bg-amber-100/60 rounded-xl mb-2">
+                                        <div className="flex gap-1 p-1 bg-accent-soft rounded-xl mb-2">
                                             {READ_MODES.map(m => (
-                                                <button key={m.id} onClick={() => setFinishMode(m.id)} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${finishMode === m.id ? 'bg-white shadow-sm text-slate-900' : 'text-amber-700/70 hover:text-amber-800'}`}>
+                                                <button key={m.id} onClick={() => setFinishMode(m.id)} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${finishMode === m.id ? 'bg-surface shadow-sm text-ink' : 'text-accent-ink/70 hover:text-accent-ink'}`}>
                                                     <span>{m.emoji}</span><span>{m.short}</span>
                                                 </button>
                                             ))}
@@ -343,22 +343,22 @@ export default function BookDetailModal({
                                                 min={isoToDateInput(activeReading.started_at)}
                                                 max={isoToDateInput(new Date().toISOString())}
                                                 onChange={(e) => setFinishDate(e.target.value)}
-                                                className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 focus:outline-none"
+                                                className="flex-1 bg-surface border border-accent-line rounded-xl px-3 py-2.5 text-sm font-bold text-ink-soft focus:outline-none"
                                             />
                                             <button
                                                 onClick={() => finishDate && onFinishReading?.(activeReading.id, dateInputToIso(finishDate), finishMode)}
-                                                className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold active:scale-95 transition-transform"
+                                                className="px-5 py-2.5 rounded-xl bg-fill text-on-fill text-sm font-bold active:scale-95 transition-transform"
                                             >
                                                 Finish
                                             </button>
                                         </div>
-                                        <button onClick={() => onCancelReading?.(activeReading.id)} className="mt-2 text-xs font-bold text-slate-400 hover:text-rose-500">
+                                        <button onClick={() => onCancelReading?.(activeReading.id)} className="mt-2 text-xs font-bold text-faint hover:text-danger">
                                             Cancel tracking
                                         </button>
                                     </div>
                                 ) : showStartPicker ? (
-                                    <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl">
-                                        <div className="flex items-center gap-2 text-amber-700 font-bold text-sm mb-3">
+                                    <div className="p-4 bg-accent-soft border border-accent-line rounded-2xl">
+                                        <div className="flex items-center gap-2 text-accent-ink font-bold text-sm mb-3">
                                             <BookMarked size={16} /> When did you start?
                                         </div>
                                         <div className="flex gap-2 items-center">
@@ -367,7 +367,7 @@ export default function BookDetailModal({
                                                 value={startDate}
                                                 max={isoToDateInput(new Date().toISOString())}
                                                 onChange={(e) => e.target.value && setStartDate(e.target.value)}
-                                                className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 focus:outline-none"
+                                                className="flex-1 bg-surface border border-accent-line rounded-xl px-3 py-2.5 text-sm font-bold text-ink-soft focus:outline-none"
                                                 aria-label="Start date"
                                             />
                                             <button
@@ -376,19 +376,19 @@ export default function BookDetailModal({
                                                     onStartReading?.({ title: book.title, author: book.author }, dateInputToIso(startDate));
                                                     setShowStartPicker(false);
                                                 }}
-                                                className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold active:scale-95 transition-transform"
+                                                className="px-5 py-2.5 rounded-xl bg-fill text-on-fill text-sm font-bold active:scale-95 transition-transform"
                                             >
                                                 Start
                                             </button>
                                         </div>
-                                        <button onClick={() => setShowStartPicker(false)} className="mt-2 text-xs font-bold text-slate-400 hover:text-slate-600">
+                                        <button onClick={() => setShowStartPicker(false)} className="mt-2 text-xs font-bold text-faint hover:text-muted">
                                             Cancel
                                         </button>
                                     </div>
                                 ) : (
                                     <button
                                         onClick={() => setShowStartPicker(true)}
-                                        className="w-full py-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-100 font-bold text-sm flex items-center justify-center gap-2 hover:bg-amber-100 transition-colors"
+                                        className="w-full py-3 rounded-2xl bg-accent-soft text-accent-ink border border-accent-line font-bold text-sm flex items-center justify-center gap-2 hover:bg-accent-soft transition-colors"
                                     >
                                         <BookMarked size={16} /> Start as chapter book
                                     </button>
@@ -409,8 +409,8 @@ export default function BookDetailModal({
                                     >
                                         <Star 
                                             size={32} 
-                                            fill={(hoverRating || rating) >= star ? "#fbbf24" : "none"} 
-                                            className={(hoverRating || rating) >= star ? "text-amber-400" : "text-slate-300"} 
+                                            fill={(hoverRating || rating) >= star ? "currentColor" : "none"} 
+                                            className={(hoverRating || rating) >= star ? "text-star" : "text-faint"} 
                                             strokeWidth={(hoverRating || rating) >= star ? 0 : 2}
                                         />
                                     </button>
@@ -425,7 +425,7 @@ export default function BookDetailModal({
                                     onUpdateWishlist(String(book.id), !book.inWishlist);
                                     onClose();
                                 }}
-                                className={`w-full mb-8 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-colors ${book.inWishlist ? 'bg-rose-100 text-rose-600 border border-rose-200 hover:bg-rose-200' : 'bg-indigo-50 text-indigo-600 border border-indigo-100 hover:bg-indigo-100'}`}
+                                className={`w-full mb-8 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-colors ${book.inWishlist ? 'bg-danger-soft text-danger border border-danger-line hover:bg-danger-soft' : 'bg-info-soft text-info border border-info-line hover:bg-info-soft'}`}
                             >
                                 <Gift size={18} />
                                 {book.inWishlist ? 'Remove from Wish List' : 'Add to Wish List'}
@@ -434,12 +434,12 @@ export default function BookDetailModal({
                         
                         {/* Memo */}
                         <div className="mb-8">
-                            <label className="flex items-center gap-2 text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                            <label className="flex items-center gap-2 text-xs font-extrabold text-faint uppercase tracking-widest mb-2">
                                 <StickyNote size={14} />
                                 Book Memory
                             </label>
                             <textarea 
-                                className="w-full bg-yellow-50/50 border border-yellow-100 rounded-xl p-4 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 transition-all resize-none leading-relaxed"
+                                className="w-full bg-accent-soft border border-accent-line rounded-xl p-4 text-sm font-medium text-ink-soft focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all resize-none leading-relaxed"
                                 placeholder="e.g. Grandma gave this to Leo for his 3rd birthday..."
                                 rows={3}
                                 value={memo}
@@ -450,16 +450,16 @@ export default function BookDetailModal({
 
                         {/* Shelves */}
                         <div className="mb-8">
-                            <label className="flex items-center gap-2 text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                            <label className="flex items-center gap-2 text-xs font-extrabold text-faint uppercase tracking-widest mb-2">
                                 <Tag size={14} />
                                 Shelves
                             </label>
                             {shelves.length > 0 && (
                                 <div className="flex flex-wrap gap-2 mb-3">
                                     {shelves.map(s => (
-                                        <span key={s} className="flex items-center gap-1.5 bg-slate-900 text-white text-xs font-bold rounded-full pl-3 pr-2 py-1.5">
+                                        <span key={s} className="flex items-center gap-1.5 bg-fill text-on-fill text-xs font-bold rounded-full pl-3 pr-2 py-1.5">
                                             {s}
-                                            <button onClick={() => removeShelf(s)} className="hover:text-rose-300" aria-label={`Remove ${s}`}>
+                                            <button onClick={() => removeShelf(s)} className="hover:text-danger" aria-label={`Remove ${s}`}>
                                                 <X size={12} strokeWidth={3} />
                                             </button>
                                         </span>
@@ -473,16 +473,16 @@ export default function BookDetailModal({
                                     onChange={(e) => setNewShelf(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addShelf(newShelf); } }}
                                     placeholder="Add a shelf, e.g. Bedtime"
-                                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/20 transition-all"
+                                    className="flex-1 bg-canvas border border-line-strong rounded-xl px-4 py-2.5 text-sm font-medium text-ink-soft focus:outline-none focus:ring-2 focus:ring-fill/25 transition-all"
                                 />
-                                <button onClick={() => addShelf(newShelf)} disabled={!newShelf.trim()} className="px-4 rounded-xl bg-slate-900 text-white font-bold text-sm disabled:opacity-40 active:scale-95 transition-all">
+                                <button onClick={() => addShelf(newShelf)} disabled={!newShelf.trim()} className="px-4 rounded-xl bg-fill text-on-fill font-bold text-sm disabled:opacity-40 active:scale-95 transition-all">
                                     Add
                                 </button>
                             </div>
                             {suggestions.length > 0 && (
                                 <div className="flex flex-wrap gap-2 mt-3">
                                     {suggestions.map(s => (
-                                        <button key={s} onClick={() => addShelf(s)} className="flex items-center gap-1 bg-white border border-slate-200 text-slate-500 text-xs font-bold rounded-full px-3 py-1.5 hover:border-slate-400 hover:text-slate-700 transition-colors">
+                                        <button key={s} onClick={() => addShelf(s)} className="flex items-center gap-1 bg-surface border border-line-strong text-muted text-xs font-bold rounded-full px-3 py-1.5 hover:border-line-strong hover:text-ink-soft transition-colors">
                                             <Plus size={12} strokeWidth={3} /> {s}
                                         </button>
                                     ))}
@@ -507,7 +507,7 @@ export default function BookDetailModal({
 
                         {/* History */}
                         <div>
-                            <label className="flex items-center gap-2 text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">
+                            <label className="flex items-center gap-2 text-xs font-extrabold text-faint uppercase tracking-widest mb-4">
                                 <Calendar size={14} />
                                 Reading History
                             </label>
@@ -517,10 +517,10 @@ export default function BookDetailModal({
                                     history.map((log) => {
                                       const hasMemory = !!(log.photo_url || log.quote);
                                       return (
-                                        <div key={log.id} className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                                        <div key={log.id} className="p-3 bg-canvas rounded-xl border border-line">
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold shrink-0">
+                                                    <div className="w-8 h-8 rounded-full bg-good-soft text-good flex items-center justify-center text-xs font-bold shrink-0">
                                                         {log.reader?.charAt(0) || 'R'}
                                                     </div>
                                                     <div>
@@ -529,16 +529,16 @@ export default function BookDetailModal({
                                                             value={isoToDateInput(log.timestamp)}
                                                             max={isoToDateInput(new Date().toISOString())}
                                                             onChange={(e) => e.target.value && onUpdateLogDate(log.id, dateInputToIso(e.target.value))}
-                                                            className="text-sm font-bold text-slate-900 bg-transparent border-0 p-0 focus:outline-none cursor-pointer"
+                                                            className="text-sm font-bold text-ink bg-transparent border-0 p-0 focus:outline-none cursor-pointer"
                                                             aria-label="Date read"
                                                         />
                                                         {log.started_at && (
-                                                            <p className="text-[11px] font-bold text-amber-600">Read over {daysBetween(log.started_at, log.timestamp)} days</p>
+                                                            <p className="text-[11px] font-bold text-accent-ink">Read over {daysBetween(log.started_at, log.timestamp)} days</p>
                                                         )}
-                                                        {log.notes && <p className="text-xs text-slate-500 italic">"{log.notes}"</p>}
+                                                        {log.notes && <p className="text-xs text-muted italic">"{log.notes}"</p>}
                                                     </div>
                                                 </div>
-                                                <button onClick={() => onRemove(log.id)} className="text-slate-300 hover:text-red-400 p-2">
+                                                <button onClick={() => onRemove(log.id)} className="text-faint hover:text-danger p-2">
                                                     <Trash2 size={14} />
                                                 </button>
                                             </div>
@@ -550,7 +550,7 @@ export default function BookDetailModal({
                                                             <img src={log.photo_url} className="w-12 h-12 rounded-lg object-cover" alt="Memory" />
                                                         </button>
                                                     )}
-                                                    {log.quote && <p className="text-sm italic text-slate-600 leading-snug">&ldquo;{log.quote}&rdquo;</p>}
+                                                    {log.quote && <p className="text-sm italic text-muted leading-snug">&ldquo;{log.quote}&rdquo;</p>}
                                                 </div>
                                             )}
 
@@ -562,15 +562,15 @@ export default function BookDetailModal({
                                                             value={memoryQuote}
                                                             onChange={(e) => setMemoryQuote(e.target.value)}
                                                             placeholder="A funny thing they said…"
-                                                            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+                                                            className="w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-fill/25"
                                                         />
                                                         {memoryFile ? (
-                                                            <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+                                                            <div className="flex items-center gap-2 text-xs font-bold text-muted">
                                                                 <img src={URL.createObjectURL(memoryFile)} className="w-8 h-8 rounded object-cover" alt="preview" /> Photo attached
-                                                                <button onClick={() => setMemoryFile(null)} className="text-slate-400 hover:text-rose-500" aria-label="Remove photo"><X size={14} /></button>
+                                                                <button onClick={() => setMemoryFile(null)} className="text-faint hover:text-danger" aria-label="Remove photo"><X size={14} /></button>
                                                             </div>
                                                         ) : (
-                                                            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 cursor-pointer">
+                                                            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-info cursor-pointer">
                                                                 <Camera size={14} /> Add a photo
                                                                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => setMemoryFile(e.target.files?.[0] || null)} />
                                                             </label>
@@ -579,15 +579,15 @@ export default function BookDetailModal({
                                                             <button
                                                                 disabled={!memoryQuote.trim() && !memoryFile}
                                                                 onClick={() => { onAddMemory(log.id, { quote: memoryQuote, file: memoryFile }); setMemoryOpenFor(null); }}
-                                                                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold disabled:opacity-40 active:scale-95 transition-all"
+                                                                className="px-3 py-1.5 rounded-lg bg-fill text-on-fill text-xs font-bold disabled:opacity-40 active:scale-95 transition-all"
                                                             >
                                                                 Save
                                                             </button>
-                                                            <button onClick={() => setMemoryOpenFor(null)} className="px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-slate-600">Cancel</button>
+                                                            <button onClick={() => setMemoryOpenFor(null)} className="px-3 py-1.5 text-xs font-bold text-faint hover:text-muted">Cancel</button>
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <button onClick={() => { setMemoryOpenFor(log.id); setMemoryQuote(''); setMemoryFile(null); }} className="mt-1 ml-11 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700">
+                                                    <button onClick={() => { setMemoryOpenFor(log.id); setMemoryQuote(''); setMemoryFile(null); }} className="mt-1 ml-11 inline-flex items-center gap-1 text-xs font-bold text-info hover:text-info">
                                                         <Plus size={12} strokeWidth={3} /> memory
                                                     </button>
                                                 )
@@ -596,8 +596,8 @@ export default function BookDetailModal({
                                       );
                                     })
                                 ) : (
-                                    <div className="text-center py-6 border-2 border-dashed border-slate-100 rounded-xl">
-                                        <p className="text-xs text-slate-400 font-bold">No logs yet.</p>
+                                    <div className="text-center py-6 border-2 border-dashed border-line rounded-xl">
+                                        <p className="text-xs text-faint font-bold">No logs yet.</p>
                                     </div>
                                 )}
                             </div>
@@ -606,21 +606,21 @@ export default function BookDetailModal({
                         {/* Actions */}
                         <div className="mt-8 space-y-4">
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">Who's reading it this time?</label>
-                                <div className="flex p-1 bg-slate-100 rounded-2xl">
+                                <label className="text-[10px] font-bold text-faint uppercase tracking-widest mb-1 block">Who's reading it this time?</label>
+                                <div className="flex p-1 bg-sunken rounded-2xl">
                                     {READ_MODES.map(m => (
-                                        <button key={m.id} onClick={() => setReadMode(m.id)} className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all ${readMode === m.id ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}>
+                                        <button key={m.id} onClick={() => setReadMode(m.id)} className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all ${readMode === m.id ? 'bg-surface shadow-sm text-ink' : 'text-faint hover:text-muted'}`}>
                                             <span>{m.emoji}</span> {m.short}
                                         </button>
                                     ))}
                                 </div>
                             </div>
-                            <button onClick={() => onReadAgain(book, readMode)} className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-xl hover:bg-slate-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                            <button onClick={() => onReadAgain(book, readMode)} className="w-full py-4 bg-fill text-on-fill font-bold rounded-2xl shadow-xl hover:bg-fill-hover active:scale-[0.98] transition-all flex items-center justify-center gap-2">
                                 <Plus size={20} strokeWidth={3} />
                                 Log Another Read
                             </button>
                             
-                            <button onClick={() => { onDeleteAsset(book.id, book.title); onClose(); }} className="w-full text-red-400 text-xs font-bold hover:text-red-600 flex items-center justify-center gap-2 py-2 transition-colors">
+                            <button onClick={() => { onDeleteAsset(book.id, book.title); onClose(); }} className="w-full text-danger text-xs font-bold hover:text-danger flex items-center justify-center gap-2 py-2 transition-colors">
                                 <Trash2 size={14} /> Delete Book Asset
                             </button>
                         </div>

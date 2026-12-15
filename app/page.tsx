@@ -27,10 +27,14 @@ const isPendingLogId = (id: string | number) => typeof id === 'string' && id.sta
 import { MILESTONES } from '@/lib/constants';
 import type { Tab, Book, ReadingLog, DisplayItem, Adaptation, AdaptationStatus, Quiz, QuizAttempt } from '@/lib/types';
 import { isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
+import { adaptationOffer, dismissNudge, isNudgeDismissed, type AdaptationOffer } from '@/lib/adaptationMatch';
+import { buildDemoState, DEMO_USER_ID, demoWantsParent, isDemoRequest } from '@/lib/demoData';
 import { getAvatarUrl } from '@/lib/helpers';
 import { useStats } from '@/hooks/useStats';
 
 import LandingPage from '@/components/LandingPage';
+import ThemeToggle from '@/components/ThemeToggle';
+import AdaptationMatchPrompt from '@/components/AdaptationMatchPrompt';
 import BottomNav from '@/components/BottomNav';
 import ParentDashboard from '@/components/views/ParentDashboard';
 import HistoryView from '@/components/views/HistoryView';
@@ -100,6 +104,8 @@ export default function Home() {
 
   // Lightweight feedback for failed writes + milestone celebrations.
   const [toast, setToast] = useState<string | null>(null);
+  const [matchPrompt, setMatchPrompt] = useState<AdaptationOffer | null>(null);
+  const [savingMatch, setSavingMatch] = useState(false);
   const [milestoneToast, setMilestoneToast] = useState<Milestone | null>(null);
   const celebratedInit = useRef<Set<string>>(new Set()); // readers backfilled this session
   const showToast = (msg: string) => {
@@ -108,6 +114,32 @@ export default function Home() {
   };
 
   useEffect(() => {
+    if (isDemoRequest()) {
+      const demo = buildDemoState();
+      setSession(demo.session);
+      setProfileId('demo-profile');
+      setNeedsOnboarding(false);
+      setReaders(demo.readers);
+      setReaderGoals(demo.goals);
+      setReaderAvatars(demo.avatars);
+      setLibrary(demo.library);
+      setLogs(demo.logs);
+      setAdaptations(demo.adaptations);
+      setActiveReader(demoWantsParent() ? demo.readers[demo.readers.length - 1] : demo.readers[0]);
+      if (new URLSearchParams(window.location.search).get('nudge') === '1') {
+        const suggestions = adaptationOffer("Charlotte's Web", demo.adaptations, false);
+        if (suggestions.length > 0) {
+          setMatchPrompt({
+            bookTitle: "Charlotte's Web",
+            bookAuthor: 'E. B. White',
+            libraryId: 'demo-charlotte',
+            suggestions,
+          });
+        }
+      }
+      setLoadingSession(false);
+      return;
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session) fetchData(session.user.id);
@@ -361,6 +393,7 @@ export default function Home() {
     // 4. RECONCILE: swap temp ID with the real row, or roll back on failure.
     if (insertedBook) {
         setLibrary(prev => prev.map(b => b.id === tempId ? (insertedBook as Book) : b));
+        if (!isWishlist) offerAdaptation(book.title, book.author || null, (insertedBook as Book).id);
     } else if (error) {
         console.error("Library Insert Error:", error);
         setLibrary(prev => prev.filter(b => b.id !== tempId));
@@ -738,6 +771,66 @@ export default function Home() {
       }
   };
 
+  const offerAdaptation = (title: string, author: string | null, libraryId: string | null) => {
+      if (!session?.user?.id) return;
+      const suggestions = adaptationOffer(
+          title,
+          adaptations,
+          isNudgeDismissed(session.user.id, title)
+      );
+      if (suggestions.length === 0) return;
+      setMatchPrompt({ bookTitle: title, bookAuthor: author, libraryId, suggestions });
+  };
+
+  const dismissMatch = () => {
+      if (matchPrompt && session?.user?.id) dismissNudge(session.user.id, matchPrompt.bookTitle);
+      setMatchPrompt(null);
+  };
+
+  const acceptMatch = async () => {
+      if (!matchPrompt || !session) return;
+      const prompt = matchPrompt;
+      setSavingMatch(true);
+      const rows = prompt.suggestions.map((suggestion) => ({
+          user_id: session.user.id,
+          book_title: prompt.bookTitle,
+          book_author: prompt.bookAuthor ?? suggestion.book_author,
+          library_id: resolveLibraryIdForTitle(prompt.bookTitle, prompt.libraryId),
+          title: suggestion.title,
+          media_type: suggestion.media_type,
+          release_year: suggestion.release_year,
+          platform: null,
+          status: 'want' as const,
+          watched_at: null,
+          rating: 0,
+          notes: suggestion.note ?? null,
+      }));
+      const optimistic: Adaptation[] = rows.map((row, index) => ({
+          ...row,
+          id: `temp-adapt-${Date.now()}-${index}`,
+          created_at: new Date().toISOString(),
+      }));
+      setAdaptations((cur) => [...optimistic, ...cur]);
+      setMatchPrompt(null);
+      if (session.user.id === DEMO_USER_ID) {
+          setSavingMatch(false);
+          showToast(rows.length > 1 ? `Saved ${rows.length} adaptations.` : `Saved "${rows[0].title}".`);
+          return;
+      }
+      const { data, error } = await supabase.from('adaptations').insert(rows).select();
+      setSavingMatch(false);
+      if (error || !data) {
+          setAdaptations((cur) => cur.filter((row) => !optimistic.some((item) => item.id === row.id)));
+          showToast("Couldn't save that adaptation.");
+          return;
+      }
+      setAdaptations((cur) => [
+          ...(data as Adaptation[]),
+          ...cur.filter((row) => !optimistic.some((item) => item.id === row.id)),
+      ]);
+      showToast(rows.length > 1 ? `Saved ${rows.length} adaptations.` : `Saved "${rows[0].title}".`);
+  };
+
   const handleQuickAddAdaptation = (bookTitle: string, bookAuthor: string | null | undefined, libraryId: string | number | null | undefined, suggestion: SeedSuggestion) => {
       void handleSaveAdaptation({
           book_title: bookTitle,
@@ -886,6 +979,7 @@ export default function Home() {
 
       if (data) {
           setLibrary(prev => prev.map(b => b.id === tempId ? (data as Book) : b));
+          if (!isWishlist) offerAdaptation(title, author, (data as Book).id);
       } else if (error) {
           console.error('Discover Add Error:', error);
           setLibrary(prev => prev.filter(b => b.id !== tempId));
@@ -932,49 +1026,53 @@ export default function Home() {
 
   // --- RENDER FUNCTIONS ---
   
-  if (loadingSession) return <div className="min-h-screen bg-slate-50 flex items-center justify-center"><Loader2 className="animate-spin text-slate-300" size={32} /></div>;
+  if (loadingSession) return <div className="min-h-screen bg-canvas flex items-center justify-center"><Loader2 className="animate-spin text-faint" size={32} /></div>;
   if (!session) return <LandingPage />;
   if (needsOnboarding) return <OnboardingWizard userId={session.user.id} onComplete={() => { setNeedsOnboarding(false); fetchData(session.user.id); }} />;
 
   return (
     <>
     <div className="flex flex-col min-h-screen pb-32">
-      <header className="fixed top-0 left-0 right-0 bg-slate-50/90 backdrop-blur-md z-[100] flex items-center justify-between px-6 py-4">
+      <header className="fixed top-0 left-0 right-0 bg-canvas/90 backdrop-blur-md z-[100] flex items-center justify-between px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-4">
         {/* Scanner */}
         <button
             onClick={() => setScannerOpen(true)}
-            className="p-2 hover:bg-slate-100 rounded-2xl active:scale-90"
+            className="p-2 hover:bg-sunken rounded-2xl active:scale-90"
         >
-            <ScanBarcode size={28} className="text-slate-900" />
+            <ScanBarcode size={28} className="text-ink" />
         </button>
         <div className="flex items-center gap-3">
             <div className="relative">
-                <button onClick={() => setShowReaderMenu(!showReaderMenu)} className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm ring-1 ring-slate-200 active:scale-90 transition-transform">
+                <button onClick={() => setShowReaderMenu(!showReaderMenu)} className="w-10 h-10 rounded-full overflow-hidden border-2 border-surface shadow-sm ring-1 ring-line-strong active:scale-90 transition-transform">
                     {/* Fixed Avatar Crash by using safe helper */}
                     <img 
                         src={getAvatarUrl(activeReader, readerAvatars)} 
-                        className="w-full h-full object-cover bg-orange-100" 
+                        className="w-full h-full object-cover bg-accent-soft" 
                         alt="Reader Avatar"
                     />
                 </button>
                 {showReaderMenu && (
                 <>
                     <div className="fixed inset-0 z-10" onClick={() => setShowReaderMenu(false)} />
-                    <div className="absolute right-0 mt-3 w-48 bg-white rounded-3xl shadow-2xl border border-slate-100 py-3 z-20 animate-in fade-in zoom-in-95 duration-200">
-                    <div className="px-5 py-2 text-[10px] font-bold text-slate-300 uppercase tracking-widest">Reader</div>
+                    <div className="absolute right-0 mt-3 w-56 bg-surface rounded-3xl shadow-2xl border border-line py-3 z-20 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="px-5 py-2 text-[10px] font-bold text-faint uppercase tracking-widest">Reader</div>
                     {readers.map(name => (
-                        <button key={name} onClick={() => handleReaderChangeRequest(name)} className="w-full px-5 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                        <span className="font-bold text-slate-900">{name}</span>
-                        {activeReader === name && <Check size={18} className="text-emerald-500" strokeWidth={3} />}
+                        <button key={name} onClick={() => handleReaderChangeRequest(name)} className="w-full px-5 py-3 flex items-center justify-between hover:bg-canvas transition-colors">
+                        <span className="font-bold text-ink">{name}</span>
+                        {activeReader === name && <Check size={18} className="text-good" strokeWidth={3} />}
                         </button>
                     ))}
+                    <div className="mx-3 mt-2 border-t border-line pt-3">
+                        <p className="px-2 pb-2 text-[10px] font-bold text-faint uppercase tracking-widest">Theme</p>
+                        <ThemeToggle />
+                    </div>
                     </div>
                 </>
                 )}
             </div>
         </div>
       </header>
-      <main className="mt-20 px-6 max-w-lg mx-auto w-full">
+      <main className="mt-[calc(5.5rem+env(safe-area-inset-top))] px-6 max-w-lg mx-auto w-full">
         {readers.length > 0 && activeReader === readers[readers.length-1] ? (
           <ParentDashboard
             readers={readers}
@@ -1006,6 +1104,8 @@ export default function Home() {
             stats={stats}
             streak={streak}
             library={library}
+            logs={logs}
+            adaptations={adaptations}
             getBookCover={getBookCover}
             onSelectBook={setSelectedBook}
             onFinishReading={handleFinishReading}
@@ -1033,7 +1133,7 @@ export default function Home() {
             {/* Standard Add Button */}
             <button 
                 onClick={() => { setScanQuery(''); setAddModalOpen(true); }}
-                className="pointer-events-auto bg-slate-900 text-slate-50 px-8 py-4 rounded-full font-bold shadow-2xl flex items-center gap-2 active:scale-95 transition-transform hover:bg-slate-800"
+                className="pointer-events-auto bg-fill text-on-fill px-8 py-4 rounded-full font-bold shadow-2xl flex items-center gap-2 active:scale-95 transition-transform hover:bg-fill-hover"
             >
                 <Plus size={20} strokeWidth={3} />
                 <span>Add</span>
@@ -1042,7 +1142,7 @@ export default function Home() {
             {/* Quick Log (natural language) Button */}
             <button
                 onClick={() => setMagicLogOpen(true)}
-                className="pointer-events-auto w-14 h-14 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-emerald-500/25"
+                className="pointer-events-auto w-14 h-14 rounded-full bg-magic text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-good-solid/20"
                 aria-label="Quick log"
             >
                 <Wand2 size={22} />
@@ -1051,7 +1151,8 @@ export default function Home() {
             {/* Discover / AI Librarian Button */}
             <button
                 onClick={() => setDiscoverOpen(true)}
-                className="pointer-events-auto w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-indigo-500/25"
+                className="pointer-events-auto w-14 h-14 rounded-full bg-discover text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-info-solid/20"
+                aria-label="Discover books"
             >
                 <Sparkles size={24} />
             </button>
@@ -1190,18 +1291,28 @@ export default function Home() {
         />
     )}
     {milestoneToast && <MilestoneToast milestone={milestoneToast} onDone={() => setMilestoneToast(null)} />}
+    {matchPrompt && (
+      <div className={`fixed inset-x-0 ${toast || finishPrompt ? 'bottom-44' : 'bottom-28'} z-[127] flex justify-center px-4 pointer-events-none transition-all`}>
+        <AdaptationMatchPrompt
+          offer={matchPrompt}
+          onDismiss={dismissMatch}
+          onSave={() => { void acceptMatch(); }}
+          saving={savingMatch}
+        />
+      </div>
+    )}
     {finishPrompt && (
       <div className={`fixed inset-x-0 ${toast ? 'bottom-44' : 'bottom-28'} z-[126] flex justify-center px-4 pointer-events-none transition-all`}>
-        <div className="pointer-events-auto w-full max-w-md bg-white border border-slate-200 rounded-3xl p-4 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
+        <div className="pointer-events-auto w-full max-w-md bg-surface border border-line-strong rounded-3xl p-4 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-emerald-600 uppercase tracking-widest">Book Finished</p>
-              <p className="text-sm font-bold text-slate-900 truncate">{finishPrompt.bookTitle}</p>
+              <p className="text-xs font-extrabold text-good uppercase tracking-widest">Book Finished</p>
+              <p className="text-sm font-bold text-ink truncate">{finishPrompt.bookTitle}</p>
             </div>
             <button
               type="button"
               onClick={() => setFinishPrompt(null)}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-full"
+              className="p-1 text-faint hover:text-muted rounded-full"
               aria-label="Dismiss"
             >
               <X size={16} />
@@ -1219,7 +1330,7 @@ export default function Home() {
                   readingLogId: promptData.readingLogId ?? null,
                 });
               }}
-              className="flex-1 py-2.5 px-3 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-amber-100 active:scale-95 transition-all"
+              className="flex-1 py-2.5 px-3 rounded-2xl bg-accent-soft text-accent-ink border border-accent-line text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-accent-soft active:scale-95 transition-all"
             >
               <HelpCircle size={14} /> Take a quick quiz?
             </button>
@@ -1235,7 +1346,7 @@ export default function Home() {
                   editing: null,
                 });
               }}
-              className="flex-1 py-2.5 px-3 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-indigo-100 active:scale-95 transition-all"
+              className="flex-1 py-2.5 px-3 rounded-2xl bg-info-soft text-info border border-info-line text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-info-soft active:scale-95 transition-all"
             >
               <Film size={14} /> Any movie version?
             </button>
@@ -1245,7 +1356,7 @@ export default function Home() {
     )}
     {toast && (
       <div className="fixed inset-x-0 bottom-28 z-[125] flex justify-center px-4 pointer-events-none">
-        <div className="pointer-events-auto bg-slate-900 text-white text-sm font-bold rounded-2xl px-5 py-3 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
+        <div className="pointer-events-auto bg-fill text-on-fill text-sm font-bold rounded-2xl px-5 py-3 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
           {toast}
         </div>
       </div>

@@ -143,7 +143,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
   };
 
   const StatTile = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
-    <div className="bg-white/10 rounded-2xl p-4 flex flex-col gap-1 backdrop-blur-sm">
+    <div className="bg-surface/10 rounded-2xl p-4 flex flex-col gap-1 backdrop-blur-sm">
       <div className="flex items-center gap-2 opacity-80">{icon}<span className="text-[10px] font-bold uppercase tracking-widest">{label}</span></div>
       <p className="text-2xl font-extrabold leading-tight">{value}</p>
     </div>
@@ -151,9 +151,9 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
 
   return (
     <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-sm rounded-[2rem] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-10 duration-300 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white">
+      <div className="relative w-full max-w-sm rounded-[2rem] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-10 duration-300 bg-year text-on-solid">
         <div className="p-6 pb-8">
           <div className="flex items-start justify-between mb-6">
             <div>
@@ -164,7 +164,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
             </div>
             <button
               onClick={onClose}
-              className="p-2 bg-white/15 rounded-full hover:bg-white/25 active:scale-90 transition"
+              className="p-2 bg-surface/15 rounded-full hover:bg-surface/25 active:scale-90 transition"
               aria-label="Close"
             >
               <X size={18} />
@@ -189,8 +189,8 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
 
               {/* Top book */}
               {stats.topBook && (
-                <div className="bg-white/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
-                  <div className="w-12 h-16 bg-white/20 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="bg-surface/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
+                  <div className="w-12 h-16 bg-on-solid/15 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                     {stats.topBook.cover ? (
                       <img src={stats.topBook.cover} className="w-full h-full object-cover" />
                     ) : (
@@ -207,8 +207,8 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
 
               {/* Favorite */}
               {stats.favorite && (
-                <div className="bg-white/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
-                  <div className="w-12 h-16 bg-white/20 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="bg-surface/10 rounded-2xl p-4 flex items-center gap-4 mb-3 backdrop-blur-sm">
+                  <div className="w-12 h-16 bg-on-solid/15 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                     {stats.favorite.cover ? (
                       <img src={stats.favorite.cover} className="w-full h-full object-cover" />
                     ) : (
@@ -220,7 +220,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
                     <p className="font-extrabold leading-tight line-clamp-2">{stats.favorite.title}</p>
                     <div className="flex mt-1">
                       {[...Array(stats.favorite.rating)].map((_, i) => (
-                        <Star key={i} size={12} className="fill-amber-300 text-amber-300" />
+                        <Star key={i} size={12} className="fill-star text-star" />
                       ))}
                     </div>
                   </div>
@@ -240,7 +240,7 @@ export default function YearInReview({ logs, library, readerName, year, onClose 
               {/* Share */}
               <button
                 onClick={handleShare}
-                className="w-full mt-5 py-4 bg-white text-slate-900 font-bold rounded-2xl shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
+                className="w-full mt-5 py-4 bg-surface text-ink font-bold rounded-2xl shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 {copied ? <Check size={18} /> : <Share2 size={18} />}
                 {copied ? 'Copied!' : 'Share This Recap'}
