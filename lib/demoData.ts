@@ -180,6 +180,15 @@ export function buildDemoState(): DemoState {
       read_mode: 'to_child',
     },
     {
+      id: 'demo-log-matilda',
+      user_id: DEMO_USER_ID,
+      book_title: 'Matilda',
+      book_author: 'Roald Dahl',
+      reader_name: 'Rowan',
+      timestamp: atHour(1, 16),
+      read_mode: 'to_child',
+    },
+    {
       id: 'demo-log-5',
       user_id: DEMO_USER_ID,
       book_title: 'The Wild Robot',

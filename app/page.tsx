@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ScanBarcode, Plus, Check, Loader2, Sparkles, Wand2, Film, HelpCircle, X } from 'lucide-react';
+import { ScanBarcode, Plus, Check, Loader2, Film, HelpCircle, X } from 'lucide-react';
 import AddBookModal, { GoogleBook } from '@/components/AddBookModal';
 import BookDetailModal from '@/components/BookDetailModal';
 import AdaptationModal, { AdaptationFormInput } from '@/components/AdaptationModal';
@@ -26,7 +26,7 @@ const isPendingLogId = (id: string | number) => typeof id === 'string' && id.sta
 
 import { MILESTONES } from '@/lib/constants';
 import type { Tab, Book, ReadingLog, DisplayItem, Adaptation, AdaptationStatus, Quiz, QuizAttempt } from '@/lib/types';
-import { isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
+import { findSeedAdaptations, isSameBookTitle, type SeedSuggestion } from '@/lib/adaptations-seed';
 import { adaptationOffer, dismissNudge, isNudgeDismissed, type AdaptationOffer } from '@/lib/adaptationMatch';
 import { buildDemoState, DEMO_USER_ID, demoWantsParent, isDemoRequest } from '@/lib/demoData';
 import { nextNonce, nextTempId } from '@/lib/tempId';
@@ -106,10 +106,14 @@ export default function Home() {
   const [editingAvatarFor, setEditingAvatarFor] = useState<string | null>(null);
   const [isDiscoverOpen, setDiscoverOpen] = useState(false);
   const [isMagicLogOpen, setMagicLogOpen] = useState(false);
+  const [assistantReady, setAssistantReady] = useState<boolean | null>(null);
   const [showYearReview, setShowYearReview] = useState(false);
 
   // Lightweight feedback for failed writes + milestone celebrations.
   const [toast, setToast] = useState<string | null>(null);
+  const [undoRead, setUndoRead] = useState<{ id: string | number; title: string } | null>(null);
+  const undoTimer = useRef<number>(0);
+  const cancelledReads = useRef<Set<string>>(new Set());
   const [confirmRequest, setConfirmRequest] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const [reauthOpen, setReauthOpen] = useState(false);
   const [matchPrompt, setMatchPrompt] = useState<AdaptationOffer | null>(null);
@@ -125,6 +129,22 @@ export default function Home() {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   };
+
+  const showAssistantTools = session?.user.id === DEMO_USER_ID || assistantReady === true;
+
+  useEffect(() => {
+    if (!session || session.user.id === DEMO_USER_ID) return;
+    let cancelled = false;
+    fetch('/api/assistant')
+      .then((response) => response.json())
+      .then((data: { enabled?: boolean }) => {
+        if (!cancelled) setAssistantReady(Boolean(data.enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setAssistantReady(false);
+      });
+    return () => { cancelled = true; };
+  }, [session]);
 
   useEffect(() => {
     // Demo mode is a URL flag with no session to subscribe to. Reading it
@@ -557,6 +577,100 @@ export default function Home() {
           setLogs(prev => prev.filter(l => l.id !== optimisticLog.id));
           setSelectedBook(prev => prev ? ({ ...prev, count: Math.max((prev.count || 1) - 1, 0) }) : null);
           showToast("Couldn't log that read. Please try again.");
+      }
+  };
+
+  const handleTonightRead = async (book: { title: string; author: string }) => {
+      if (!session) return;
+      const newLog = {
+          user_id: session.user.id,
+          book_title: book.title,
+          book_author: book.author,
+          reader_name: activeReader,
+          timestamp: new Date().toISOString(),
+          read_mode: 'to_child',
+      };
+      const optimisticLog: ReadingLog = { ...newLog, id: nextTempId() };
+      setLogs(prev => [optimisticLog, ...prev]);
+      window.clearTimeout(undoTimer.current);
+      setUndoRead({ id: optimisticLog.id, title: book.title });
+      undoTimer.current = window.setTimeout(() => setUndoRead(null), 5000);
+
+      if (session.user.id === DEMO_USER_ID) return;
+
+      const { data, error } = await supabase.from('reading_logs').insert(newLog).select().single();
+      if (cancelledReads.current.has(String(optimisticLog.id))) {
+          cancelledReads.current.delete(String(optimisticLog.id));
+          if (data) await supabase.from('reading_logs').delete().eq('id', (data as ReadingLog).id);
+          return;
+      }
+      if (data) {
+          setLogs(prev => prev.map(l => l.id === optimisticLog.id ? (data as ReadingLog) : l));
+          setUndoRead(prev => prev && prev.id === optimisticLog.id ? { id: (data as ReadingLog).id, title: book.title } : prev);
+      } else if (error) {
+          setLogs(prev => prev.filter(l => l.id !== optimisticLog.id));
+          setUndoRead(prev => prev && prev.id === optimisticLog.id ? null : prev);
+          showToast("Couldn't log that read. Please try again.");
+      }
+  };
+
+  const undoTonightRead = async () => {
+      if (!undoRead || !session) return;
+      const id = undoRead.id;
+      window.clearTimeout(undoTimer.current);
+      setUndoRead(null);
+      setLogs(prev => prev.filter(l => l.id !== id));
+      if (isPendingLogId(id)) {
+          cancelledReads.current.add(String(id));
+          return;
+      }
+      if (session.user.id === DEMO_USER_ID) return;
+      await supabase.from('reading_logs').delete().eq('id', id);
+  };
+
+  const saveForAnotherNight = async (title: string) => {
+      if (!session) return;
+      const suggestion = findSeedAdaptations(title)[0];
+      if (!suggestion) return;
+      const book = library.find((item) => isSameBookTitle(item.title, title));
+      const optimistic: Adaptation = {
+          id: nextTempId('temp-adapt'),
+          user_id: session.user.id,
+          book_title: title,
+          book_author: book?.author ?? suggestion.book_author,
+          library_id: book?.id ?? null,
+          title: suggestion.title,
+          media_type: suggestion.media_type,
+          release_year: suggestion.release_year,
+          platform: null,
+          status: 'want',
+          watched_at: null,
+          rating: 0,
+          notes: suggestion.note ?? null,
+          created_at: new Date().toISOString(),
+      };
+      setAdaptations((cur) => [optimistic, ...cur]);
+      showToast('Saved for another night.');
+      if (session.user.id === DEMO_USER_ID) return;
+      const { data, error } = await supabase.from('adaptations').insert({
+          user_id: optimistic.user_id,
+          book_title: optimistic.book_title,
+          book_author: optimistic.book_author,
+          library_id: optimistic.library_id,
+          title: optimistic.title,
+          media_type: optimistic.media_type,
+          release_year: optimistic.release_year,
+          platform: optimistic.platform,
+          status: optimistic.status,
+          watched_at: optimistic.watched_at,
+          rating: optimistic.rating,
+          notes: optimistic.notes,
+      }).select().single();
+      if (data) {
+          setAdaptations((cur) => cur.map((row) => row.id === optimistic.id ? (data as Adaptation) : row));
+      } else if (error) {
+          setAdaptations((cur) => cur.filter((row) => row.id !== optimistic.id));
+          showToast("Couldn't save that adaptation.");
       }
   };
 
@@ -1202,14 +1316,14 @@ export default function Home() {
             adaptations={adaptations}
             getBookCover={getBookCover}
             onSelectBook={setSelectedBook}
-            onFinishReading={handleFinishReading}
+            onReadTonight={(book) => { void handleTonightRead(book); }}
+            onSaveForLater={(title) => { void saveForAnotherNight(title); }}
             onViewBorrowed={() => { setLibraryFocus({ id: 'borrowed', nonce: nextNonce() }); setActiveTab('library'); }}
           />
         ) : (
           <HistoryView
             stats={stats}
             chartData={chartData}
-            streak={streak}
             activeReader={activeReader}
             groupedHistory={groupedHistory}
             adaptations={adaptations}
@@ -1227,29 +1341,11 @@ export default function Home() {
             {/* Standard Add Button */}
             <button 
                 onClick={() => { setScanQuery(''); setAddModalOpen(true); }}
-                className="pointer-events-auto bg-fill text-on-fill px-8 py-4 rounded-full font-bold shadow-2xl flex items-center gap-2 active:scale-95 transition-transform hover:bg-fill-hover"
+                className="pointer-events-auto bg-fill text-on-fill px-8 py-4 rounded-full font-bold shadow-2xl flex items-center gap-2 active:scale-95 transition-transform hover:bg-fill-hover min-h-14"
                 aria-label="Add a book"
             >
                 <Plus size={20} strokeWidth={3} />
                 <span>Add</span>
-            </button>
-            
-            {/* Quick Log (natural language) Button */}
-            <button
-                onClick={() => setMagicLogOpen(true)}
-                className="pointer-events-auto w-14 h-14 rounded-full bg-magic text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-good-solid/20"
-                aria-label="Magic Log"
-            >
-                <Wand2 size={22} />
-            </button>
-
-            {/* Discover / AI Librarian Button */}
-            <button
-                onClick={() => setDiscoverOpen(true)}
-                className="pointer-events-auto w-14 h-14 rounded-full bg-discover text-on-solid shadow-xl flex items-center justify-center active:scale-95 transition-transform hover:shadow-info-solid/20"
-                aria-label="Discover"
-            >
-                <Sparkles size={24} />
             </button>
         </div>
       )}
@@ -1262,6 +1358,8 @@ export default function Home() {
         readers={readers.slice(0, -1)} 
         activeReader={activeReader === readers[readers.length-1] ? readers[0] : activeReader}
         initialQuery={scanQuery}
+        onTypeSentence={showAssistantTools ? () => { setAddModalOpen(false); setMagicLogOpen(true); } : undefined}
+        onHelpChoose={showAssistantTools ? () => { setAddModalOpen(false); setDiscoverOpen(true); } : undefined}
     />
     <BarcodeScanner
         isOpen={isScannerOpen}
@@ -1460,13 +1558,23 @@ export default function Home() {
               }}
               className="flex-1 py-2.5 px-3 rounded-2xl bg-info-soft text-info border border-info-line text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-info-soft active:scale-95 transition-all"
             >
-              <Film size={14} /> Any movie version?
+              <Film size={14} /> Save for another night
             </button>
           </div>
         </div>
       </div>
     )}
-    {toast && (
+    {undoRead && (
+      <div className="fixed inset-x-0 bottom-28 z-[125] flex justify-center px-4 pointer-events-none">
+        <div className="pointer-events-auto flex items-center gap-3 bg-fill text-on-fill text-sm font-bold rounded-2xl pl-5 pr-2 py-2 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200 max-w-md">
+          <span className="truncate">Logged {undoRead.title}</span>
+          <button type="button" onClick={() => { void undoTonightRead(); }} className="min-h-11 px-4 rounded-xl bg-surface text-ink font-bold">
+            Undo
+          </button>
+        </div>
+      </div>
+    )}
+    {toast && !undoRead && (
       <div className="fixed inset-x-0 bottom-28 z-[125] flex justify-center px-4 pointer-events-none">
         <div className="pointer-events-auto bg-fill text-on-fill text-sm font-bold rounded-2xl px-5 py-3 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
           {toast}
