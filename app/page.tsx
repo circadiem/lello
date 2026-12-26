@@ -1379,6 +1379,7 @@ export default function Home() {
             onDeleteAccountData={() => { void handleDeleteAccountData(); }}
             onLogout={handleLogout}
             onExitParentMode={() => setActiveReader(readers[0] || '')}
+            preview={session.user.id === DEMO_USER_ID}
           />
         ) : (activeTab === 'library' ? (
           <LibraryView

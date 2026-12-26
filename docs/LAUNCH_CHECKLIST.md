@@ -28,3 +28,7 @@ Do not run the SQL first. Signed URLs already work while the bucket is still pub
 ## Reset email
 
 Send one password-reset email to yourself from the production site. Open it and confirm it lands on `/reset-password` and accepts a new password. That is the same page the in-app "Send me a reset email" button uses.
+
+## Migration 09, Assistant Bridge
+
+After `08` is in place, run `supabase/migrations/09_assistant_bridge.sql`. Then open Parent's Corner, create a token, and confirm `GET /api/bridge/reading` returns 401 without the header and JSON with `Authorization: Bearer …`. Revoke the token and confirm the same call returns 401. Details are in `docs/ASSISTANT_BRIDGE.md`.

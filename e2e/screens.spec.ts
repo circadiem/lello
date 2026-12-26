@@ -56,6 +56,11 @@ for (const scheme of schemes) {
       await page.getByRole('radio', { name: next }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', next.toLowerCase());
       await shot('settings');
+
+      await expect(page.getByRole('heading', { name: 'Assistant Bridge' })).toBeVisible();
+      await expect(page.getByText('This preview cannot mint a live token or read a real household.')).toBeVisible();
+      await page.getByRole('heading', { name: 'Assistant Bridge' }).scrollIntoViewIfNeeded();
+      await shot('assistant-bridge');
     });
 
     test('walks a first run that logs one book', async ({ page }) => {

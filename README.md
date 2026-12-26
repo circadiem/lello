@@ -32,6 +32,8 @@ app/
     search/route.ts           # Google Books search + ISBN detection
     magic-log/route.ts        # Natural-language reading log via Gemini
     recommend/route.ts        # AI librarian recommendations via Gemini
+    bridge/reading/route.ts   # Assistant Bridge: household reading snapshot
+    bridge/books/route.ts     # Assistant Bridge: idempotent library log
 components/                   # Modals, cards, and tab views (Home, Library, History, ParentDashboard)
 hooks/                        # Derived stats, streaks, charts, and grouped history
 lib/                          # Domain types, pure helpers, Supabase clients, PIN helpers
@@ -57,6 +59,8 @@ Create a new project in [Supabase](https://supabase.com), then open **SQL Editor
 4. `05_memories_readmode_duedates.sql`
 5. `06_households.sql`
 6. `07_read_then_watch.sql`
+7. `08_private_memories.sql` *(after the signed-URL build is live; see `docs/LAUNCH_CHECKLIST.md`)*
+8. `09_assistant_bridge.sql`
 
 All migrations are idempotent and safe to re-run.
 
@@ -119,7 +123,8 @@ Lello deploys cleanly to [Vercel](https://vercel.com):
 - **Household-scoped RLS**: Application tables (`profiles`, `library`, `reading_logs`, `adaptations`, `quizzes`, `quiz_attempts`, and household membership) are protected by Supabase Row-Level Security so each household only accesses its own records.
 - **Public registry RPCs**: Anonymous visitors cannot query tables directly; `/registry/[userId]` calls `SECURITY DEFINER` RPCs (`get_registry`, `claim_gift`) that expose only unpurchased wish-list items and reader display names.
 - **Parent PIN**: The parent-mode PIN is a convenience gate stored as a salted SHA-256 hash in `localStorage` on the local device; actual account protection comes from Supabase Auth and RLS.
-- **Memory photos bucket**: Migration `05_memories_readmode_duedates.sql` configures the `memories` Supabase Storage bucket as **public-read** (uploads and deletes are owner-only). Anyone with a direct photo URL can view that image.
+- **Memory photos bucket**: Migration `08_private_memories.sql` makes the `memories` bucket private. The app paints photos with short-lived signed URLs.
+- **Assistant Bridge**: Parent's Corner can mint a hashed, revocable household token. `GET /api/bridge/reading` and `POST /api/bridge/books` accept that bearer token and stay scoped to the household. See `docs/ASSISTANT_BRIDGE.md`.
 
 ## License
 
