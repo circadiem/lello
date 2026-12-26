@@ -91,6 +91,30 @@ for (const scheme of schemes) {
       await shot('first-home');
     });
 
+    test('shows the kid finish beat after a chapter book', async ({ page }) => {
+      await page.addInitScript(() => localStorage.removeItem('lello-theme'));
+      const shot = (name: string) => page.screenshot({ path: `screenshots/${name}-${scheme}.png` });
+
+      await page.goto('/?demo=1');
+      await page.getByRole('button', { name: 'The Wild Robot', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+      await page.getByRole('button', { name: 'Finish' }).click();
+      await expect(page.getByRole('dialog', { name: 'Rowan finished The Wild Robot.' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'I heard it' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ask a question' })).toBeVisible();
+      await expect(page.getByRole('dialog').getByText('Save for another night')).toHaveCount(0);
+      await shot('finish-beat');
+      await page.getByRole('button', { name: 'Ask a question' }).click();
+      await expect(page.getByRole('heading', { name: 'Story Quiz' })).toBeVisible();
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+      await page.goto('/?demo=1');
+      await page.getByRole('button', { name: 'The Wild Robot', exact: true }).click();
+      await page.getByRole('button', { name: 'Finish' }).click();
+      await page.getByRole('button', { name: 'I heard it' }).click();
+      await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+    });
+
     test('shows the morning-after line before the evening cutoff', async ({ page }) => {
       await page.clock.install({ time: new Date(2026, 11, 15, 10, 0, 0) });
       await page.addInitScript(() => localStorage.removeItem('lello-theme'));
