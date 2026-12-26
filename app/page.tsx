@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ScanBarcode, Plus, Check, Film, HelpCircle, X } from 'lucide-react';
+import { ScanBarcode, Plus, Check } from 'lucide-react';
 import AddBookModal, { GoogleBook } from '@/components/AddBookModal';
 import BookDetailModal from '@/components/BookDetailModal';
 import AdaptationModal, { AdaptationFormInput } from '@/components/AdaptationModal';
@@ -40,6 +40,7 @@ import LandingPage from '@/components/LandingPage';
 import ThemeToggle from '@/components/ThemeToggle';
 import AdaptationMatchPrompt from '@/components/AdaptationMatchPrompt';
 import ConfirmDialog, { type ConfirmOptions } from '@/components/ConfirmDialog';
+import FinishBeat from '@/components/FinishBeat';
 import ReauthDialog from '@/components/ReauthDialog';
 import { booksToCsv, exportJson, logsToCsv } from '@/lib/exportData';
 import { downloadText } from '@/lib/downloadText';
@@ -98,6 +99,9 @@ export default function Home() {
     bookAuthor?: string | null;
     libraryId?: string | null;
     readingLogId?: string | null;
+    readerName: string;
+    readMode: string;
+    coverUrl?: string | null;
   } | null>(null);
   const [isGoalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoalType, setEditingGoalType] = useState<'daily' | 'weekly'>('daily');
@@ -916,21 +920,30 @@ export default function Home() {
       const targetLog = logs.find(l => l.id === logId);
       const prevMode = targetLog?.read_mode ?? 'to_child';
       setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: finishIso, read_mode: readMode } : l));
+      const showBeat = () => {
+          if (!targetLog) return;
+          const libMatch = library.find(b => isSameBookTitle(b.title, targetLog.book_title));
+          setSelectedBook(null);
+          setFinishPrompt({
+              bookTitle: targetLog.book_title,
+              bookAuthor: targetLog.book_author || libMatch?.author || null,
+              libraryId: libMatch?.id ?? null,
+              readingLogId: isPendingLogId(logId) ? null : String(logId),
+              readerName: targetLog.reader_name,
+              readMode,
+              coverUrl: libMatch?.cover_url || getBookCover(targetLog.book_title),
+          });
+      };
+      if (session?.user.id === DEMO_USER_ID) {
+          showBeat();
+          return;
+      }
       const { error } = await supabase.from('reading_logs').update({ timestamp: finishIso, read_mode: readMode }).eq('id', logId);
       if (error) {
           setLogs(prev => prev.map(l => l.id === logId ? { ...l, timestamp: null, read_mode: prevMode } : l));
           showToast("Couldn't finish that book. Please try again.");
       } else {
-          showToast('Nice — book finished! 🎉');
-          if (targetLog) {
-              const libMatch = library.find(b => isSameBookTitle(b.title, targetLog.book_title));
-              setFinishPrompt({
-                  bookTitle: targetLog.book_title,
-                  bookAuthor: targetLog.book_author || libMatch?.author || null,
-                  libraryId: libMatch?.id ?? null,
-                  readingLogId: isPendingLogId(logId) ? null : String(logId),
-              });
-          }
+          showBeat();
       }
   };
 
@@ -1594,7 +1607,7 @@ export default function Home() {
     )}
     {milestoneToast && <MilestoneToast milestone={milestoneToast} onDone={() => setMilestoneToast(null)} />}
     {matchPrompt && (
-      <div className={`fixed inset-x-0 ${toast || finishPrompt ? 'bottom-44' : 'bottom-28'} z-[127] flex justify-center px-4 pointer-events-none transition-all`}>
+      <div className={`fixed inset-x-0 ${toast ? 'bottom-44' : 'bottom-28'} z-[127] flex justify-center px-4 pointer-events-none transition-all`}>
         <AdaptationMatchPrompt
           offer={matchPrompt}
           onDismiss={dismissMatch}
@@ -1604,57 +1617,22 @@ export default function Home() {
       </div>
     )}
     {finishPrompt && (
-      <div className={`fixed inset-x-0 ${toast ? 'bottom-44' : 'bottom-28'} z-[126] flex justify-center px-4 pointer-events-none transition-all`}>
-        <div className="pointer-events-auto w-full max-w-md bg-surface border border-line-strong rounded-3xl p-4 shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-200">
-          <div className="flex items-start justify-between gap-2 mb-3">
-            <div className="min-w-0">
-              <p className="text-xs font-extrabold text-good uppercase tracking-widest">Book Finished</p>
-              <p className="text-sm font-bold text-ink truncate">{finishPrompt.bookTitle}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setFinishPrompt(null)}
-              className="p-1 text-faint hover:text-muted rounded-full"
-              aria-label="Dismiss"
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const promptData = finishPrompt;
-                setFinishPrompt(null);
-                setQuizModalTarget({
-                  bookTitle: promptData.bookTitle,
-                  adaptationId: adaptations.find(a => isSameBookTitle(a.book_title, promptData.bookTitle))?.id ?? null,
-                  readingLogId: promptData.readingLogId ?? null,
-                });
-              }}
-              className="flex-1 py-2.5 px-3 rounded-2xl bg-accent-soft text-accent-ink border border-accent-line text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-accent-soft active:scale-95 transition-all"
-            >
-              <HelpCircle size={14} /> Take a quick quiz?
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const promptData = finishPrompt;
-                setFinishPrompt(null);
-                setAdaptationModalTarget({
-                  bookTitle: promptData.bookTitle,
-                  bookAuthor: promptData.bookAuthor,
-                  libraryId: promptData.libraryId,
-                  editing: null,
-                });
-              }}
-              className="flex-1 py-2.5 px-3 rounded-2xl bg-info-soft text-info border border-info-line text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-info-soft active:scale-95 transition-all"
-            >
-              <Film size={14} /> Save for another night
-            </button>
-          </div>
-        </div>
-      </div>
+      <FinishBeat
+        readerName={finishPrompt.readerName}
+        bookTitle={finishPrompt.bookTitle}
+        coverUrl={finishPrompt.coverUrl}
+        readMode={finishPrompt.readMode}
+        onHeard={() => setFinishPrompt(null)}
+        onAskQuestion={() => {
+          const promptData = finishPrompt;
+          setFinishPrompt(null);
+          setQuizModalTarget({
+            bookTitle: promptData.bookTitle,
+            adaptationId: adaptations.find(a => isSameBookTitle(a.book_title, promptData.bookTitle))?.id ?? null,
+            readingLogId: promptData.readingLogId ?? null,
+          });
+        }}
+      />
     )}
     {undoRead && (
       <div className="fixed inset-x-0 bottom-28 z-[125] flex justify-center px-4 pointer-events-none">
