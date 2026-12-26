@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import ThemeToggle from '@/components/ThemeToggle';
 import CoverImage from '@/components/CoverImage';
 import DeleteAccountDialog from '@/components/DeleteAccountDialog';
+import AssistantBridgePanel from '@/components/AssistantBridgePanel';
 import { booksLabel } from '@/lib/plurals';
 import type { GoalPair } from '@/lib/goals';
 
@@ -52,12 +53,14 @@ interface ParentDashboardProps {
   onDeleteAccountData: () => void;
   onLogout: () => void;
   onExitParentMode: () => void;
+  preview?: boolean;
 }
 
 export default function ParentDashboard({
   readers, readerAvatars, readerGoals,
   onOpenAvatar, onDeleteChild, onUpdateChildGoal, onAddChild,
   onShowYearReview, onChangePin, onExportJson, onExportCsv, onDeleteAccountData, onLogout, onExitParentMode,
+  preview = false,
 }: ParentDashboardProps) {
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [inviteLoading, setInviteLoading] = useState(false);
@@ -140,6 +143,8 @@ export default function ParentDashboard({
                   )}
                   {inviteError && <p className="text-danger text-xs font-bold mt-2">{inviteError}</p>}
               </section>
+
+              <AssistantBridgePanel preview={preview} />
 
               <section className="bg-surface p-6 rounded-[2.5rem] border border-line shadow-sm">
                   <h3 className="text-[10px] font-extrabold tracking-widest text-faint uppercase mb-4">System</h3>
